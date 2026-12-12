@@ -1,0 +1,174 @@
+name: backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag for the result files'
+        default: 'run1'
+        required: true
+      symbol:
+        description: 'symbol'
+        default: 'XAUUSD'
+      period:
+        description: 'timeframe'
+        default: 'M15'
+      fromdate:
+        description: 'from date YYYY.MM.DD'
+        default: '2025.12.09'
+      todate:
+        description: 'to date YYYY.MM.DD'
+        default: '2026.12.08'
+      deposit:
+        description: 'initial deposit'
+        default: '10000'
+      lot:
+        description: 'LotSize input'
+        default: '0.01'
+      model:
+        description: '0=every tick, 1=M1 OHLC, 2=open prices, 4=real ticks'
+        default: '0'
+      expert:
+        description: 'expert name (compiled from the EA_SOURCE secret)'
+        default: 'EA1'
+      maxwait:
+        description: 'max seconds to wait for the tester report'
+        default: '1800'
+      fixspread:
+        description: 'fixed spread in price units for a custom symbol (0 = use the broker symbol as is)'
+        default: '0'
+      histspread:
+        description: 'spread in points for the HistData custom symbol'
+        default: '15'
+      stoploss:
+        description: 'EA input StopLoss (points)'
+        default: '250'
+      takeprofit:
+        description: 'EA input TakeProfit (points)'
+        default: '500'
+      trailing:
+        description: 'EA input TrailingStop (points)'
+        default: '50'
+      useatr:
+        description: '1 = ATR trailing stop instead of the fixed points trail'
+        default: '0'
+      atrperiod:
+        description: 'ATR period for the ATR trail'
+        default: '14'
+      atrmult:
+        description: 'ATR trail distance = atrmult x ATR'
+        default: '1.0'
+      spreadstats:
+        description: '1 = also run a spread-measuring pass over the same window'
+        default: '0'
+      spreadsymbol:
+        description: 'symbol the spread pass measures (default XAUUSD)'
+        default: 'XAUUSD'
+      histcsv:
+        description: '1 = build the symbol from HistData M1 csv files instead of the broker feed'
+        default: '0'
+      histtarget:
+        description: 'name of the HistData custom symbol'
+        default: 'XAUUSD_HD'
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    env:
+      TAG: ${{ inputs.tag }}
+      SYMBOL: ${{ inputs.symbol }}
+      PERIOD: ${{ inputs.period }}
+      FROMDATE: ${{ inputs.fromdate }}
+      TODATE: ${{ inputs.todate }}
+      DEPOSIT: ${{ inputs.deposit }}
+      LOT: ${{ inputs.lot }}
+      MODEL: ${{ inputs.model }}
+      EXPERT: ${{ inputs.expert }}
+      MAXWAIT: ${{ inputs.maxwait }}
+      FIXSPREAD: ${{ inputs.fixspread }}
+      STOPLOSS: ${{ inputs.stoploss }}
+      TAKEPROFIT: ${{ inputs.takeprofit }}
+      TRAILING: ${{ inputs.trailing }}
+      USEATR: ${{ inputs.useatr }}
+      ATRPERIOD: ${{ inputs.atrperiod }}
+      ATRMULT: ${{ inputs.atrmult }}
+      SPREADSTATS: ${{ inputs.spreadstats }}
+      SPREADSYMBOL: ${{ inputs.spreadsymbol }}
+      HISTCSV: ${{ inputs.histcsv }}
+      HISTTARGET: ${{ inputs.histtarget }}
+      HISTSPREAD: ${{ inputs.histspread }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python packages for the wizard and the screenshot
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check pyautogui pillow matplotlib
+
+      - name: Write the expert from the repository secret
+        shell: pwsh
+        env:
+          EA_SOURCE: ${{ secrets.EA_SOURCE }}
+        run: ./scripts/write_ea.ps1
+
+      - name: Restore the HistData M1 cache
+        if: ${{ inputs.histcsv == '1' }}
+        uses: actions/cache@v4
+        with:
+          path: hd
+          key: histdata-${{ inputs.symbol }}-m1-2016-${{ inputs.todate }}-v1
+          restore-keys: |
+            histdata-${{ inputs.symbol }}-m1-2016-
+
+      - name: Fetch HistData M1 files
+        if: ${{ inputs.histcsv == '1' }}
+        shell: pwsh
+        run: ./scripts/fetch_histdata.ps1
+
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: ./scripts/install_mt5.ps1
+
+      - name: Create a demo account
+        shell: pwsh
+        run: python scripts/demo_wizard.py
+
+      - name: Compile and run the Strategy Tester
+        shell: pwsh
+        run: ./scripts/tester.ps1
+
+      - name: Parse the tester report
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "rpt_$env:TAG.htm") { python scripts/parse_report.py "rpt_$env:TAG.htm" "$env:TAG" } else { "no report to parse" }
+
+      - name: Upload the tester output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tester-${{ inputs.tag }}-${{ github.run_id }}
+          path: |
+            rptstats_*
+            tester_*.png
+            demo_*.png
+            report_*.json
+            deals_*.csv
+            compile_*.log
+            fixspread_*
+            spreadstats.txt
+            histimport_*
+            tester_stats_*.ini
+            rptstats_*
+          if-no-files-found: warn
+
+      - name: Confirm the source was not left on disk or in git
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path ea.mq5) { Remove-Item ea.mq5 -Force }
+          "git status:"
+          git status --porcelain
