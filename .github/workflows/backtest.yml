@@ -154,6 +154,7 @@ jobs:
           path: |
             rptstats_*
             tester_*.png
+            live_*.png
             demo_*.png
             report_*.json
             deals_*.csv

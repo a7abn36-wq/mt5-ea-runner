@@ -209,6 +209,17 @@ $watch = Start-Job -ScriptBlock {
 } -ArgumentList "$d\Tester", "$env:APPDATA\MetaQuotes\Tester"
 Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\tester_$Tag.ini`""
 
+# capture the screen while the tester is still executing, so the run leaves
+# evidence of the tester mid-run and not only of its finished window
+$liveShot = Start-Job -ScriptBlock {
+  param($wd, $tg)
+  Set-Location $wd
+  for ($i = 1; $i -le 40; $i++) {
+    Start-Sleep 45
+    python scripts/live_shot.py $tg $i 2>&1 | ForEach-Object { "LIVE $_" }
+  }
+} -ArgumentList "$PWD", "$Tag"
+
 # wait for the report html itself: the tester writes the report images before the
 # html, so matching rpt_* matches too early and the terminal gets killed mid-write
 $found = $false; $t = 0
@@ -226,6 +237,9 @@ for ($k = 0; $k -lt 240; $k++) {
 }
 "report size stable at $prev bytes"
 
+Stop-Job $liveShot -ErrorAction SilentlyContinue
+Remove-Job $liveShot -Force -ErrorAction SilentlyContinue
+"live shots captured: " + ((Get-ChildItem $PWD -Filter "live_$Tag`_*.png" | Measure-Object).Count)
 python scripts\shot_tester.py $Tag 2>&1 | ForEach-Object { "SHOT $_" }
 
 foreach ($f in (Get-ChildItem "$d" -Filter "$Report*" -ErrorAction SilentlyContinue)) {
