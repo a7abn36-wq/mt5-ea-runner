@@ -58,6 +58,9 @@ on:
       atrmult:
         description: 'ATR trail distance = atrmult x ATR'
         default: '1.0'
+      stopmode:
+        description: 'EA input StopMode (0 points, 1 ATR, 2 Black Wolf trend line)'
+        default: '0'
       spreadstats:
         description: '1 = also run a spread-measuring pass over the same window'
         default: '0'
@@ -96,6 +99,7 @@ jobs:
       USEATR: ${{ inputs.useatr }}
       ATRPERIOD: ${{ inputs.atrperiod }}
       ATRMULT: ${{ inputs.atrmult }}
+      STOPMODE: ${{ inputs.stopmode }}
       SPREADSTATS: ${{ inputs.spreadstats }}
       SPREADSYMBOL: ${{ inputs.spreadsymbol }}
       HISTCSV: ${{ inputs.histcsv }}

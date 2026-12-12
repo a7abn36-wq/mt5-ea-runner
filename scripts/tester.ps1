@@ -15,6 +15,7 @@ $Trail   = if ($env:TRAILING)   { $env:TRAILING }   else { '50' }
 $UseATR  = if ($env:USEATR)    { $env:USEATR }    else { '0' }
 $AtrP    = if ($env:ATRPERIOD) { $env:ATRPERIOD } else { '14' }
 $AtrM    = if ($env:ATRMULT)   { $env:ATRMULT }   else { '1.0' }
+$StopMode = if ($env:STOPMODE) { $env:STOPMODE } else { '0' }
 $mt = 'C:\Program Files\MetaTrader 5'
 
 Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -191,6 +192,7 @@ TrailingStop=$Trail
 UseATRTrail=$UseATR
 ATRPeriod=$AtrP
 ATRMult=$AtrM
+StopMode=$StopMode
 "@
 ($ini -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`r`n" | Set-Content "$PWD\tester_$Tag.ini" -Encoding ASCII
 "--- tester_$Tag.ini ---"
