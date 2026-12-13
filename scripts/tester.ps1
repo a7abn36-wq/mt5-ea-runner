@@ -17,6 +17,7 @@ $AtrP    = if ($env:ATRPERIOD) { $env:ATRPERIOD } else { '14' }
 $AtrM    = if ($env:ATRMULT)   { $env:ATRMULT }   else { '1.0' }
 $StopMode = if ($env:STOPMODE) { $env:STOPMODE } else { '0' }
 $RR      = if ($env:RISKREWARD) { $env:RISKREWARD } else { '2.0' }
+$Filt    = if ($env:FILTERMODE) { $env:FILTERMODE } else { '0' }
 $mt = 'C:\Program Files\MetaTrader 5'
 
 Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -195,6 +196,7 @@ ATRPeriod=$AtrP
 ATRMult=$AtrM
 StopMode=$StopMode
 RiskReward=$RR
+FilterMode=$Filt
 "@
 ($ini -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`r`n" | Set-Content "$PWD\tester_$Tag.ini" -Encoding ASCII
 "--- tester_$Tag.ini ---"

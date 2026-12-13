@@ -64,6 +64,9 @@ on:
       riskreward:
         description: 'EA input RiskReward (target = riskreward x stop distance)'
         default: '2.0'
+      filtermode:
+        description: 'EA input FilterMode (0 off, 1 higher timeframe agreement)'
+        default: '0'
       spreadstats:
         description: '1 = also run a spread-measuring pass over the same window'
         default: '0'
@@ -104,6 +107,7 @@ jobs:
       ATRMULT: ${{ inputs.atrmult }}
       STOPMODE: ${{ inputs.stopmode }}
       RISKREWARD: ${{ inputs.riskreward }}
+      FILTERMODE: ${{ inputs.filtermode }}
       SPREADSTATS: ${{ inputs.spreadstats }}
       SPREADSYMBOL: ${{ inputs.spreadsymbol }}
       HISTCSV: ${{ inputs.histcsv }}
