@@ -82,10 +82,11 @@ void OnStart()
    ChartSetInteger(ch, CHART_COLOR_FOREGROUND, clrWhite);
    ChartSetInteger(ch, CHART_COLOR_GRID, C'35,35,55');
    ChartSetInteger(ch, CHART_SHOW_GRID, false);
-   ChartSetInteger(ch, CHART_COLOR_CHART_UP, cand);
-   ChartSetInteger(ch, CHART_COLOR_CHART_DOWN, cand);
-   ChartSetInteger(ch, CHART_COLOR_CANDLE_BULL, cand);
-   ChartSetInteger(ch, CHART_COLOR_CANDLE_BEAR, cand);
+   // neutral MT5 dark scheme: hollow white up candles, filled white down
+   ChartSetInteger(ch, CHART_COLOR_CHART_UP, clrWhite);
+   ChartSetInteger(ch, CHART_COLOR_CHART_DOWN, clrWhite);
+   ChartSetInteger(ch, CHART_COLOR_CANDLE_BULL, clrBlack);
+   ChartSetInteger(ch, CHART_COLOR_CANDLE_BEAR, clrWhite);
    ChartSetInteger(ch, CHART_SHOW_OHLC, false);
    ChartSetInteger(ch, CHART_SHOW_PERIOD_SEP, false);
    ChartSetInteger(ch, CHART_SHOW_TRADE_LEVELS, false);
