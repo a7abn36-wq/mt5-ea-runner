@@ -53,19 +53,19 @@ void OnStart()
    while(SymbolInfoDouble(sym, SYMBOL_BID) <= 0 && w0 < 120) { Sleep(1000); w0++; }
    Log("symbol ready bid=" + DoubleToString(SymbolInfoDouble(sym, SYMBOL_BID), 2) + " after " + IntegerToString(w0) + "s");
 
+   // the terminal starts with the expert already attached to the first chart,
+   // so keep that chart and never close it
+   long ch = 0;
    long cid = ChartFirst();
    while(cid >= 0)
      {
-      long nxt = ChartNext(cid);
-      if(ChartSymbol(cid) != sym || ChartPeriod(cid) != per) ChartClose(cid);
-      cid = nxt;
+      if(ChartSymbol(cid) == sym && ChartPeriod(cid) == per) { ch = cid; break; }
+      cid = ChartNext(cid);
      }
-   long ch = ChartOpen(sym, per);
    if(ch == 0)
      {
-      Log("ChartOpen failed " + IntegerToString(GetLastError()) + " - falling back to the current chart");
-      ChartSetSymbolPeriod(0, sym, per);
-      ch = ChartFirst();
+      ch = ChartOpen(sym, per);
+      Log("no matching chart found, opened id=" + IntegerToString(ch));
      }
    if(ch == 0) { Log("no chart available"); return; }
    ChartSetInteger(ch, CHART_BRING_TO_TOP, true);
@@ -90,11 +90,9 @@ void OnStart()
    ChartSetInteger(ch, CHART_SHOW_VOLUMES, CHART_VOLUME_HIDE);
    ChartSetInteger(ch, CHART_SHOW_ONE_CLICK, false);
 
-   // the template carries the expert, so applying it attaches the EA to this
-   // chart and its OnInit draws the indicator's visuals itself
-   bool tpl = ChartApplyTemplate(ch, "wolf_ea.tpl");
-   Log("ChartApplyTemplate=" + (tpl ? "true" : "false") + " err=" + IntegerToString(GetLastError()));
-   Sleep(6000);
+   // give the expert on this chart time to load history and draw
+   Sleep(12000);
+   Log("expert objects=" + IntegerToString(ObjectsTotal(ch, -1)));
 
    // re-apply the cosmetics the template may have reset
    ChartSetInteger(ch, CHART_MODE, CHART_CANDLES);
@@ -109,7 +107,7 @@ void OnStart()
    ChartSetInteger(ch, CHART_SHOW_TRADE_LEVELS, false);
    ChartSetInteger(ch, CHART_SHOW_VOLUMES, CHART_VOLUME_HIDE);
    ChartSetInteger(ch, CHART_SHOW_ONE_CLICK, false);
-   Log("objects on chart=" + IntegerToString(ObjectsTotal(ch, -1)));
+   Log("objects on chart after cosmetics=" + IntegerToString(ObjectsTotal(ch, -1)));
 
    ChartSetInteger(ch, CHART_SCALE, 0);
    ChartNavigate(ch, CHART_END, 0);
