@@ -53,6 +53,7 @@ New-Item -ItemType Directory -Force "$d\MQL5\Profiles\Templates" | Out-Null
 [System.IO.File]::WriteAllText("$d\MQL5\Profiles\Templates\Default.tpl", $dtpl, (New-Object System.Text.UTF8Encoding($false)))
 
 "symbol=$Symbol`r`nperiod=$Period`r`npalette=$env:PALETTE`r`n" | Set-Content "$d\MQL5\Files\chart.cfg" -Encoding ASCII
+"$Expert" | Set-Content "$d\MQL5\Files\ea_name.txt" -Encoding ASCII
 Remove-Item "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue
 
 "[StartUp]`r`nExpert=$Expert`r`nSymbol=$Symbol`r`nPeriod=$Period`r`nScript=chart_setup_ea`r`n[Charts]`r`nMaxBars=20000000`r`n" | Set-Content "$PWD\chart_ea.ini" -Encoding ASCII

@@ -53,19 +53,29 @@ void OnStart()
    while(SymbolInfoDouble(sym, SYMBOL_BID) <= 0 && w0 < 120) { Sleep(1000); w0++; }
    Log("symbol ready bid=" + DoubleToString(SymbolInfoDouble(sym, SYMBOL_BID), 2) + " after " + IntegerToString(w0) + "s");
 
-   // the terminal starts with the expert attached to its first chart, so keep
-   // that chart, point it at the symbol and period, and close the rest
-   long ch = ChartFirst();
-   if(ch < 0) { Log("no chart available"); return; }
-   ChartSetSymbolPeriod(ch, sym, per);
-   Log("chart retargeted id=" + IntegerToString(ch));
-   long cid = ChartNext(ch);
+   // find the chart the terminal attached the expert to, keep it and close the
+   // rest; never retarget or close that one
+   string want = "WolfSTFusionPro";
+   int hw = FileOpen("ea_name.txt", FILE_READ | FILE_TXT | FILE_ANSI);
+   if(hw != INVALID_HANDLE) { if(!FileIsEnding(hw)) want = FileReadString(hw); FileClose(hw); }
+   long ch = 0;
+   long cid = ChartFirst();
    while(cid >= 0)
      {
-      long nxt = ChartNext(cid);
-      ChartClose(cid);
-      cid = nxt;
+      string en = ChartGetString(cid, CHART_EXPERT_NAME);
+      Log("chart " + IntegerToString(cid) + " " + ChartSymbol(cid) + " " + EnumToString(ChartPeriod(cid)) + " expert=" + en);
+      if(en == want && ch == 0) ch = cid;
+      cid = ChartNext(cid);
      }
+   if(ch == 0) { ch = ChartFirst(); Log("no chart carries the expert, using the first one"); }
+   long c2 = ChartFirst();
+   while(c2 >= 0)
+     {
+      long nxt = ChartNext(c2);
+      if(c2 != ch) ChartClose(c2);
+      c2 = nxt;
+     }
+   Log("chart kept id=" + IntegerToString(ch) + " " + ChartSymbol(ch) + " " + EnumToString(ChartPeriod(ch)));
    if(ch == 0) { Log("no chart available"); return; }
    ChartSetInteger(ch, CHART_BRING_TO_TOP, true);
    Log("chart opened id=" + IntegerToString(ch));
