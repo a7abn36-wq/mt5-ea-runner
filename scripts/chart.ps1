@@ -46,7 +46,7 @@ Get-Content "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue | For
 Copy-Item "$d\MQL5\Files\chart_status.txt" . -Force -ErrorAction SilentlyContinue
 Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
 
-Start-Sleep 30
+Start-Sleep 20
 for ($i = 1; $i -le 4; $i++) {
   if ($i -eq 1) { python scripts/chart_shot.py $Tag $i panels 2>&1 | ForEach-Object { "SHOT $_" } }
   else          { python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" } }

@@ -83,7 +83,10 @@ void OnStart()
    ChartSetInteger(ch, CHART_SCALE, 2);
    ChartSetInteger(ch, CHART_SHOW_ONE_CLICK, false);
 
-   int ih = iCustom(sym, per, "WolfSuperTrendFusion");
+   int ih = iCustom(sym, per, "WolfSuperTrendFusion",
+                    10, 2.0, 20, 3.5, 0.5, 15, 1.05, 3,
+                    14, 0.3, 1.0, 2.0,
+                    true, true, true, true, true, true, true, true);
    Log("iCustom handle=" + IntegerToString(ih) + " err=" + IntegerToString(GetLastError()));
    if(ih == INVALID_HANDLE) return;
 
@@ -111,10 +114,18 @@ void OnStart()
       for(int i = ArraySize(sig) - 1; i >= 0; i--)
          if(sig[i] != 0.0 && sig[i] != EMPTY_VALUE) { sigBar = Bars(sym, per) - 1 - i; break; }
    Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
-   ChartSetInteger(ch, CHART_SCALE, 3);
-   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 8);
+   // wide view first: enough bars for the rhythm of the tunnel to read
+   ChartSetInteger(ch, CHART_SCALE, 1);
+   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 6);
    else           ChartNavigate(ch, CHART_END, 0);
    ChartRedraw(ch);
-   Log("ready");
+   Log("ready wide");
+   for(int i = 0; i < 12; i++) { Sleep(5000); ChartRedraw(ch); }
+
+   // zoomed view: the last two signals with their SL and TP levels
+   ChartSetInteger(ch, CHART_SCALE, 4);
+   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 4);
+   ChartRedraw(ch);
+   Log("ready zoom");
    for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(ch); }
   }
