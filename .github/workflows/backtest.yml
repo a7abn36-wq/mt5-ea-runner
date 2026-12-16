@@ -58,6 +58,12 @@ on:
       histcsv:
         description: '1 = build the symbol from HistData M1 csv files instead of the broker feed'
         default: '0'
+      takeaplus:
+        description: 'trade A+ signals (true/false)'
+        default: 'true'
+      takeb:
+        description: 'trade B signals (true/false)'
+        default: 'true'
       refmode:
         description: '1 = reference mode, replay the whole history every call (slow, for parity checks)'
         default: '0'
@@ -93,6 +99,8 @@ jobs:
       HISTTARGET: ${{ inputs.histtarget }}
       HISTSPREAD: ${{ inputs.histspread }}
       REFMODE: ${{ inputs.refmode }}
+      TAKEAPLUS: ${{ inputs.takeaplus }}
+      TAKEB: ${{ inputs.takeb }}
     steps:
       - uses: actions/checkout@v4
 
