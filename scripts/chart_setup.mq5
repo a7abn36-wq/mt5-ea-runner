@@ -9,6 +9,7 @@ void Log(string s)
   {
    Print(s);
    int h = FileOpen("chart_status.txt", FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI);
+   if(h == INVALID_HANDLE) h = FileOpen("chart_status.txt", FILE_WRITE | FILE_TXT | FILE_ANSI);
    if(h != INVALID_HANDLE) { FileSeek(h, 0, SEEK_END); FileWrite(h, s); FileClose(h); }
   }
 
