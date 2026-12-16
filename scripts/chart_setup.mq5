@@ -110,11 +110,20 @@ void OnStart()
 
    // put the most recent signal in view: the chart opens on the last signal
    // minus a lead-in so the retest and the arrow are both visible
-   double sig[];
    int sigBar = -1;
-   if(CopyBuffer(ih, 7, 0, Bars(sym, per), sig) > 0)
-      for(int i = ArraySize(sig) - 1; i >= 0; i--)
-         if(sig[i] != 0.0 && sig[i] != EMPTY_VALUE) { sigBar = Bars(sym, per) - 1 - i; break; }
+   string fn = "wstf_signals_" + sym + "_" + EnumToString(per) + ".txt";
+   string lastTime = "";
+   int hf = FileOpen(fn, FILE_READ | FILE_TXT | FILE_ANSI);
+   if(hf != INVALID_HANDLE)
+     {
+      while(!FileIsEnding(hf))
+        {
+         string ln = FileReadString(hf);
+         if(StringLen(ln) > 10 && StringGetCharacter(ln, 4) == '.') lastTime = StringSubstr(ln, 0, 16);
+        }
+      FileClose(hf);
+     }
+   if(StringLen(lastTime) > 0) sigBar = iBarShift(sym, per, StringToTime(lastTime), false);
    Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
    // wide view first: enough bars for the rhythm of the tunnel to read
    ChartSetInteger(ch, CHART_SCALE, 0);
@@ -125,8 +134,8 @@ void OnStart()
    for(int i = 0; i < 12; i++) { Sleep(5000); ChartRedraw(ch); }
 
    // zoomed view: the last two signals with their SL and TP levels
-   ChartSetInteger(ch, CHART_SCALE, 4);
-   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 4);
+   ChartSetInteger(ch, CHART_SCALE, 5);
+   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 3);
    ChartRedraw(ch);
    Log("ready zoom");
    for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(ch); }
