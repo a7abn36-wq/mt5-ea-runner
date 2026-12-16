@@ -53,6 +53,9 @@ else:
 if panels:
     import pyautogui
     pyautogui.FAILSAFE = False
+    # click inside the terminal first: SetForegroundWindow alone can be refused
+    pyautogui.click(500, 180)
+    time.sleep(2)
     for keys, label in ((('ctrl', 'm'), 'market watch'), (('ctrl', 'n'), 'navigator'),
                         (('ctrl', 't'), 'toolbox')):
         try:

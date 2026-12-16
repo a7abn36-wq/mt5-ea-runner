@@ -103,7 +103,17 @@ void OnStart()
      }
    Log("indicators on chart=" + IntegerToString(ChartIndicatorsTotal(ch, 0)));
 
-   ChartNavigate(ch, CHART_END, 0);
+   // put the most recent signal in view: the chart opens on the last signal
+   // minus a lead-in so the retest and the arrow are both visible
+   double sig[];
+   int sigBar = -1;
+   if(CopyBuffer(ih, 7, 0, Bars(sym, per), sig) > 0)
+      for(int i = ArraySize(sig) - 1; i >= 0; i--)
+         if(sig[i] != 0.0 && sig[i] != EMPTY_VALUE) { sigBar = Bars(sym, per) - 1 - i; break; }
+   Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
+   ChartSetInteger(ch, CHART_SCALE, 3);
+   if(sigBar > 80) ChartNavigate(ch, 0, sigBar - 60);
+   else            ChartNavigate(ch, CHART_END, 0);
    ChartRedraw(ch);
    Log("ready");
    for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(ch); }
