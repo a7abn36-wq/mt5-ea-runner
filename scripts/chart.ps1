@@ -29,6 +29,53 @@ Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Scripts\c
 Get-Content "compile_chart_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue | ForEach-Object { "CC $_" }
 if (-not (Test-Path "$d\MQL5\Scripts\chart_setup.ex5")) { "CHARTSCRIPT-FAILED"; exit 4 }
 
+      $tpl = @"
+<chart>
+id=130000000000000000
+symbol=$Symbol
+period=15
+leftpos=0
+digits=2
+charttype=1
+scale=0
+graph=1
+fore=0
+grid=0
+volume=0
+ohlc=0
+one_click=0
+scroll=1
+shift=0
+shift_size=20
+fixed_pos=0
+window_left=88
+window_top=88
+window_right=732
+window_bottom=484
+window_type=1
+floating=0
+tester=0
+trade_show=1
+profile=0
+<window>
+height=100
+objects=0
+<indicator>
+name=WolfSuperTrendFusion
+path=Indicators\WolfSuperTrendFusion.ex5
+apply=0
+show_data=1
+scale_inherit=0
+scale_line=0
+scale_line_percent=50
+scale_line_value=0.000000
+</indicator>
+</window>
+</chart>
+"@
+      New-Item -ItemType Directory -Force "$d\MQL5\Profiles\Templates" | Out-Null
+      [System.IO.File]::WriteAllText("$d\MQL5\Profiles\Templates\wolf.tpl", $tpl, (New-Object System.Text.UTF8Encoding($false)))
+      "template written: $((Get-Item "$d\MQL5\Profiles\Templates\wolf.tpl").Length) bytes"
 "symbol=$Symbol`r`nperiod=$Period`r`n" | Set-Content "$d\MQL5\Files\chart.cfg" -Encoding ASCII
 Remove-Item "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue
 
