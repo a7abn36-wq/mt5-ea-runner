@@ -321,5 +321,7 @@ ShutdownTerminal=0
   Remove-Item "$d\MQL5\Experts\SpreadStats.ex5" -Force -ErrorAction SilentlyContinue
 }
 
+Copy-Item "$d\MQL5\Files\wstf_ea_diag.txt" . -Force -ErrorAction SilentlyContinue
+Get-ChildItem "$env:APPDATA\MetaQuotes\Tester" -Recurse -Filter "wstf_ea_diag.txt" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName ("agent_" + $_.Name) -Force -ErrorAction SilentlyContinue }
 "done"
 if (-not $found) { exit 5 }

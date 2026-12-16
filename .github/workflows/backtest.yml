@@ -167,6 +167,8 @@ jobs:
           name: tester-${{ inputs.tag }}-${{ github.run_id }}
           path: |
             rptstats_*
+            wstf_ea_diag.txt
+            agent_wstf_ea_diag.txt
             tester_*.png
             live_*.png
             report_*.json
@@ -177,6 +179,8 @@ jobs:
             histimport_*
             tester_stats_*.ini
             rptstats_*
+            wstf_ea_diag.txt
+            agent_wstf_ea_diag.txt
           if-no-files-found: warn
 
       - name: Confirm the source was not left on disk or in git
