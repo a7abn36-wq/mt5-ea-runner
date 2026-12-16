@@ -38,6 +38,12 @@ void OnStart()
    FileDelete("chart_status.txt");
    Log("start " + sym + " " + EnumToString(per));
 
+   // the symbol must be selected in Market Watch before a chart can open on it
+   if(!SymbolSelect(sym, true)) Log("SymbolSelect failed " + IntegerToString(GetLastError()));
+   int w0 = 0;
+   while(SymbolInfoDouble(sym, SYMBOL_BID) <= 0 && w0 < 120) { Sleep(1000); w0++; }
+   Log("symbol ready bid=" + DoubleToString(SymbolInfoDouble(sym, SYMBOL_BID), 2) + " after " + IntegerToString(w0) + "s");
+
    // one clean chart: close everything, open a single new one
    long cid = ChartFirst();
    while(cid >= 0)
@@ -47,7 +53,13 @@ void OnStart()
       cid = nxt;
      }
    long ch = ChartOpen(sym, per);
-   if(ch == 0) { Log("ChartOpen failed " + IntegerToString(GetLastError())); return; }
+   if(ch == 0)
+     {
+      Log("ChartOpen failed " + IntegerToString(GetLastError()) + " - falling back to the current chart");
+      ChartSetSymbolPeriod(0, sym, per);
+      ch = ChartFirst();
+     }
+   if(ch == 0) { Log("no chart available"); return; }
    ChartSetInteger(ch, CHART_BRING_TO_TOP, true);
    Log("chart opened id=" + IntegerToString(ch));
 
