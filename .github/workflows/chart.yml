@@ -61,6 +61,7 @@ jobs:
             compile_chart_*.log
             chart_status.txt
             wstf_signals_*.txt
+            wstf_draw.txt
           if-no-files-found: warn
 
       - name: Confirm the source was not left on disk or in git
