@@ -129,8 +129,9 @@ void OnStart()
    for(int i = 0; i < 9; i++) { Sleep(5000); ChartRedraw(ch); }
 
    // zoomed view: the last two signals with their SL and TP levels
-   ChartSetInteger(ch, CHART_SCALE, 5);
-   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 3);
+   ChartSetInteger(ch, CHART_SCALE, 4);
+   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 6);
+   else           ChartNavigate(ch, CHART_END, -12);
    ChartRedraw(ch);
    Log("ready zoom");
    for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(ch); }

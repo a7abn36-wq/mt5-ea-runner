@@ -85,7 +85,7 @@ Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\chart.ini`""
 $t = 0
 while ($t -lt 420) {
   $probe = Get-Content "$d\MQL5\Files\chart_status.txt" -Raw -ErrorAction SilentlyContinue
-  if ($probe -and ($probe -match 'ready' -or $probe -match 'failed')) { break }
+  if ($probe -and ($probe -match 'ready wide' -or $probe -match 'failed')) { break }
   Start-Sleep 5; $t += 5
 }
 "chart status wait ${t}s"
@@ -94,11 +94,21 @@ Copy-Item "$d\MQL5\Files\chart_status.txt" . -Force -ErrorAction SilentlyContinu
 Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
 Copy-Item "$d\MQL5\Files\wstf_draw.txt" . -Force -ErrorAction SilentlyContinue
 
-Start-Sleep 15
+Start-Sleep 8
 for ($i = 1; $i -le 4; $i++) {
   if ($i -eq 1) { python scripts/chart_shot.py $Tag $i panels 2>&1 | ForEach-Object { "SHOT $_" } }
   else          { python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" } }
-  if ($i -eq 2) { Start-Sleep 32 } else { Start-Sleep 10 }
+  if ($i -eq 2) {
+    # the script switches to the tight view after 45 s; wait for it
+    $t3 = 0
+    while ($t3 -lt 180) {
+      $probe = Get-Content "$d\MQL5\Files\chart_status.txt" -Raw -ErrorAction SilentlyContinue
+      if ($probe -and $probe -match 'ready zoom') { break }
+      Start-Sleep 5; $t3 += 5
+    }
+    "zoom wait ${t3}s"
+    Start-Sleep 12
+  } else { Start-Sleep 8 }
   Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
   Copy-Item "$d\MQL5\Files\wstf_draw.txt" . -Force -ErrorAction SilentlyContinue
 }
