@@ -48,6 +48,18 @@ Start-Sleep 8
 Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 5
 
+# ---------- 1b) compile the indicator the expert calls ----------
+if ($env:INDICATOR_SOURCE) {
+  New-Item -ItemType Directory -Force "$d\MQL5\Indicators" | Out-Null
+  $isrc = $env:INDICATOR_SOURCE.TrimStart([char]0xFEFF)
+  $enc = New-Object System.Text.UTF8Encoding($true)
+  [System.IO.File]::WriteAllText("$d\MQL5\Indicators\WolfSuperTrendFusion.mq5", $isrc, $enc)
+  Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Indicators\WolfSuperTrendFusion.mq5`"","/log:`"$PWD\compile_ind_$Tag.log`"" -Wait
+  Get-Content "compile_ind_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue | Select-Object -Last 3 | ForEach-Object { "CIND $_" }
+  if (-not (Test-Path "$d\MQL5\Indicators\WolfSuperTrendFusion.ex5")) { "INDICATOR-COMPILE-FAILED"; exit 9 }
+  "INDICATOR-OK WolfSuperTrendFusion.ex5"
+}
+
 # ---------- 2) compile the expert ----------
 Copy-Item "$PWD\ea.mq5" "$d\MQL5\Experts\$Expert.mq5" -Force
 Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Experts\$Expert.mq5`"","/log:`"$PWD\compile_$Tag.log`"" -Wait

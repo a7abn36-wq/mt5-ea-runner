@@ -150,6 +150,8 @@ jobs:
 
       - name: Compile and run the Strategy Tester
         shell: pwsh
+        env:
+          INDICATOR_SOURCE: ${{ secrets.INDICATOR_SOURCE }}
         run: ./scripts/tester.ps1
 
       - name: Parse the tester report
