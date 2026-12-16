@@ -104,6 +104,25 @@ void OnStart()
      }
    Log("indicators on chart=" + IntegerToString(ChartIndicatorsTotal(ch, 0)));
 
+   // the last signal comes from the indicator's own dump, so the tight view
+   // can be centred on it
+   int sigBar = -1;
+   string fn = "wstf_signals_" + sym + "_" + EnumToString(per) + ".txt";
+   string lastTime = "";
+   int hf = FileOpen(fn, FILE_READ | FILE_TXT | FILE_ANSI);
+   if(hf != INVALID_HANDLE)
+     {
+      while(!FileIsEnding(hf))
+        {
+         string ln = FileReadString(hf);
+         if(StringLen(ln) > 10 && StringGetCharacter(ln, 4) == '.') lastTime = StringSubstr(ln, 0, 16);
+        }
+      FileClose(hf);
+     }
+   if(StringLen(lastTime) > 0) sigBar = iBarShift(sym, per, StringToTime(lastTime), false);
+   Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
+
+   ChartSetInteger(ch, CHART_SCALE, 0);
    ChartNavigate(ch, CHART_END, 0);
    ChartRedraw(ch);
    Log("ready wide");
