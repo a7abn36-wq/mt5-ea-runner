@@ -92,6 +92,7 @@ while ($t -lt 420) {
 Get-Content "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue | ForEach-Object { "STATUS $_" }
 Copy-Item "$d\MQL5\Files\chart_status.txt" . -Force -ErrorAction SilentlyContinue
 Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
+Copy-Item "$d\MQL5\Files\wstf_draw.txt" . -Force -ErrorAction SilentlyContinue
 
 Start-Sleep 20
 for ($i = 1; $i -le 4; $i++) {
@@ -99,6 +100,7 @@ for ($i = 1; $i -le 4; $i++) {
   else          { python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" } }
   Start-Sleep 20
   Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
+  Copy-Item "$d\MQL5\Files\wstf_draw.txt" . -Force -ErrorAction SilentlyContinue
 }
 
 Get-Content "wstf_signals_$($Symbol)_$($Period).txt" -ErrorAction SilentlyContinue | Select-Object -First 40 | ForEach-Object { "SIG $_" }
