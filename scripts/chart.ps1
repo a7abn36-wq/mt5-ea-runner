@@ -36,7 +36,11 @@ Remove-Item "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue
 Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\chart.ini`""
 
 $t = 0
-while ($t -lt 300 -and -not (Test-Path "$d\MQL5\Files\chart_status.txt")) { Start-Sleep 5; $t += 5 }
+while ($t -lt 420) {
+  $probe = Get-Content "$d\MQL5\Files\chart_status.txt" -Raw -ErrorAction SilentlyContinue
+  if ($probe -and ($probe -match 'ready' -or $probe -match 'failed')) { break }
+  Start-Sleep 5; $t += 5
+}
 "chart status wait ${t}s"
 Get-Content "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue | ForEach-Object { "STATUS $_" }
 Copy-Item "$d\MQL5\Files\chart_status.txt" . -Force -ErrorAction SilentlyContinue
@@ -44,7 +48,7 @@ Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyConti
 
 Start-Sleep 30
 for ($i = 1; $i -le 4; $i++) {
-  python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" }
+  python scripts/chart_shot.py $Tag $i panels 2>&1 | ForEach-Object { "SHOT $_" }
   Start-Sleep 20
   Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
 }

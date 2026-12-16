@@ -1,6 +1,7 @@
-"""Maximise the MT5 window and screenshot the chart.
+"""Focus the MetaTrader window, clear the docked panels, go full screen and
+screenshot the chart.
 
-Usage: python scripts/chart_shot.py <tag> <seq>
+Usage: python scripts/chart_shot.py <tag> <seq> [panels]
 Saves chart_<tag>_<seq>.png in the working directory.
 """
 import ctypes, sys, time
@@ -29,13 +30,14 @@ def windows():
 
 tag = sys.argv[1] if len(sys.argv) > 1 else 'chart'
 seq = sys.argv[2] if len(sys.argv) > 2 else '1'
+panels = len(sys.argv) > 3 and sys.argv[3] == 'panels'
 
 ws = windows()
 print('windows:', [t for _, t in ws][:20], flush=True)
 hwnd = None
-for want in ('MetaTrader 5', 'MetaTrader'):
+for want in ('MetaQuotes', 'MetaTrader'):
     for h, title in ws:
-        if want.lower() in title.lower():
+        if want.lower() in title.lower() and 'GitHub' not in title:
             hwnd = h
             break
     if hwnd:
@@ -43,10 +45,28 @@ for want in ('MetaTrader 5', 'MetaTrader'):
 if hwnd:
     u.ShowWindow(hwnd, SW_MAXIMIZE)
     u.SetForegroundWindow(hwnd)
-    print('focused MetaTrader', flush=True)
+    print('focused terminal', flush=True)
     time.sleep(3)
 else:
     print('no terminal window found', flush=True)
+
+if panels:
+    import pyautogui
+    pyautogui.FAILSAFE = False
+    for keys, label in ((('ctrl', 'm'), 'market watch'), (('ctrl', 'n'), 'navigator'),
+                        (('ctrl', 't'), 'toolbox')):
+        try:
+            pyautogui.hotkey(*keys)
+            print('toggled', label, flush=True)
+        except Exception as e:
+            print('toggle failed', label, e, flush=True)
+        time.sleep(2)
+    try:
+        pyautogui.press('f11')
+        print('full screen', flush=True)
+    except Exception as e:
+        print('f11 failed', e, flush=True)
+    time.sleep(4)
 
 img = ImageGrab.grab()
 sd = ImageStat.Stat(img.convert('L')).stddev[0]

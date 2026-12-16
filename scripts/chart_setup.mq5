@@ -1,9 +1,16 @@
 //+------------------------------------------------------------------+
-//| chart_setup: put XAUUSD on a chart, apply the Wolf SuperTrend     |
-//| Fusion indicator and keep the chart alive for the screenshot job. |
+//| chart_setup: put the symbol on one clean chart, apply the Wolf    |
+//| SuperTrend Fusion indicator and keep it alive for the screenshot. |
 //| Reads MQL5\Files\chart.cfg  (symbol=..., period=...)              |
 //+------------------------------------------------------------------+
 input string InpCfg = "chart.cfg";
+
+void Log(string s)
+  {
+   Print(s);
+   int h = FileOpen("chart_status.txt", FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI);
+   if(h != INVALID_HANDLE) { FileSeek(h, 0, SEEK_END); FileWrite(h, s); FileClose(h); }
+  }
 
 void OnStart()
   {
@@ -28,43 +35,64 @@ void OnStart()
         }
       FileClose(hc);
      }
-   Print("chart_setup ", sym, " ", EnumToString(per));
+   FileDelete("chart_status.txt");
+   Log("start " + sym + " " + EnumToString(per));
 
-   ChartSetSymbolPeriod(0, sym, per);
+   // one clean chart: close everything, open a single new one
+   long cid = ChartFirst();
+   while(cid >= 0)
+     {
+      long nxt = ChartNext(cid);
+      if(ChartSymbol(cid) != sym || ChartPeriod(cid) != per) ChartClose(cid);
+      cid = nxt;
+     }
+   long ch = ChartOpen(sym, per);
+   if(ch == 0) { Log("ChartOpen failed " + IntegerToString(GetLastError())); return; }
+   ChartSetInteger(ch, CHART_BRING_TO_TOP, true);
+   Log("chart opened id=" + IntegerToString(ch));
+
    int w = 0;
-   while(Bars(sym, per) < 400 && w < 180) { Sleep(1000); w++; }
-   Print("bars ", Bars(sym, per), " after ", w, "s");
+   while(Bars(sym, per) < 300 && w < 180) { Sleep(1000); w++; }
+   Log("bars " + IntegerToString(Bars(sym, per)) + " after " + IntegerToString(w) + "s");
 
-   ChartSetInteger(0, CHART_MODE, CHART_CANDLES);
-   ChartSetInteger(0, CHART_COLOR_BACKGROUND, C'15,14,23');
-   ChartSetInteger(0, CHART_COLOR_FOREGROUND, clrWhite);
-   ChartSetInteger(0, CHART_COLOR_GRID, C'35,35,55');
-   ChartSetInteger(0, CHART_SHOW_GRID, false);
-   ChartSetInteger(0, CHART_COLOR_CHART_UP, C'45,45,65');
-   ChartSetInteger(0, CHART_COLOR_CHART_DOWN, C'45,45,65');
-   ChartSetInteger(0, CHART_COLOR_CANDLE_BULL, C'45,45,65');
-   ChartSetInteger(0, CHART_COLOR_CANDLE_BEAR, C'45,45,65');
-   ChartSetInteger(0, CHART_SHOW_OHLC, false);
-   ChartSetInteger(0, CHART_SHOW_PERIOD_SEP, false);
-   ChartSetInteger(0, CHART_SHOW_TRADE_LEVELS, false);
-   ChartSetInteger(0, CHART_SHOW_VOLUMES, CHART_VOLUME_HIDE);
-   ChartSetInteger(0, CHART_SCALE, 2);
+   ChartSetInteger(ch, CHART_MODE, CHART_CANDLES);
+   ChartSetInteger(ch, CHART_COLOR_BACKGROUND, C'15,14,23');
+   ChartSetInteger(ch, CHART_COLOR_FOREGROUND, clrWhite);
+   ChartSetInteger(ch, CHART_COLOR_GRID, C'35,35,55');
+   ChartSetInteger(ch, CHART_SHOW_GRID, false);
+   ChartSetInteger(ch, CHART_COLOR_CHART_UP, C'45,45,65');
+   ChartSetInteger(ch, CHART_COLOR_CHART_DOWN, C'45,45,65');
+   ChartSetInteger(ch, CHART_COLOR_CANDLE_BULL, C'45,45,65');
+   ChartSetInteger(ch, CHART_COLOR_CANDLE_BEAR, C'45,45,65');
+   ChartSetInteger(ch, CHART_SHOW_OHLC, false);
+   ChartSetInteger(ch, CHART_SHOW_PERIOD_SEP, false);
+   ChartSetInteger(ch, CHART_SHOW_TRADE_LEVELS, false);
+   ChartSetInteger(ch, CHART_SHOW_VOLUMES, CHART_VOLUME_HIDE);
+   ChartSetInteger(ch, CHART_SCALE, 2);
+   ChartSetInteger(ch, CHART_SHOW_ONE_CLICK, false);
 
    int ih = iCustom(sym, per, "WolfSuperTrendFusion");
-   string st = "iCustom handle=" + IntegerToString(ih);
-   if(ih != INVALID_HANDLE)
+   Log("iCustom handle=" + IntegerToString(ih) + " err=" + IntegerToString(GetLastError()));
+   if(ih == INVALID_HANDLE) return;
+
+   w = 0;
+   while(BarsCalculated(ih) < 100 && w < 120) { Sleep(1000); w++; }
+   Log("indicator calculated bars=" + IntegerToString(BarsCalculated(ih)) + " after " + IntegerToString(w) + "s");
+
+   bool added = false;
+   for(int a = 1; a <= 8 && !added; a++)
      {
-      if(ChartIndicatorAdd(0, 0, ih)) st += " added";
-      else st += " add-failed " + IntegerToString(GetLastError());
+      ResetLastError();
+      added = ChartIndicatorAdd(ch, 0, ih);
+      Log("ChartIndicatorAdd attempt " + IntegerToString(a) + " = " + (added ? "true" : "false") +
+          " err=" + IntegerToString(GetLastError()) +
+          " window=" + IntegerToString(ChartWindowFind(ch, "Wolf SuperTrend Fusion")));
+      if(!added) Sleep(3000);
      }
-   else st += " invalid " + IntegerToString(GetLastError());
-   Print(st);
-   int hs = FileOpen("chart_status.txt", FILE_WRITE | FILE_TXT | FILE_ANSI);
-   if(hs != INVALID_HANDLE) { FileWrite(hs, st); FileWrite(hs, "symbol=" + sym + " period=" + EnumToString(per)); FileClose(hs); }
+   Log("indicators on chart=" + IntegerToString(ChartIndicatorsTotal(ch, 0)));
 
-   ChartNavigate(0, CHART_END, 0);
-   ChartRedraw(0);
-
-   // stay alive so the screenshot job can capture the rendered chart
-   for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(0); }
+   ChartNavigate(ch, CHART_END, 0);
+   ChartRedraw(ch);
+   Log("ready");
+   for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(ch); }
   }
