@@ -85,8 +85,8 @@ void OnStart()
 
    // apply the template: this instantiates the indicator as a real chart
    // indicator, so it draws on this chart rather than on a hidden instance
-   bool tpl = ChartApplyTemplate(ch, "wolf");
-   Log("ChartApplyTemplate wolf = " + (tpl ? "true" : "false") + " err=" + IntegerToString(GetLastError()));
+   // (the template route put the indicator in its own subwindow; the
+   //  ChartIndicatorAdd route keeps it on the price chart, so use that)
    int ih = iCustom(sym, per, "WolfSuperTrendFusion");
    Log("iCustom handle=" + IntegerToString(ih) + " err=" + IntegerToString(GetLastError()));
    if(ih == INVALID_HANDLE) return;
@@ -95,8 +95,7 @@ void OnStart()
    while(BarsCalculated(ih) < 100 && w < 120) { Sleep(1000); w++; }
    Log("indicator calculated bars=" + IntegerToString(BarsCalculated(ih)) + " after " + IntegerToString(w) + "s");
 
-   if(ChartIndicatorsTotal(ch, 0) >= 1) { Log("indicator already on chart via template"); }
-   bool added = (ChartIndicatorsTotal(ch, 0) >= 1);
+   bool added = false;
    for(int a = 1; a <= 8 && !added; a++)
      {
       ResetLastError();
