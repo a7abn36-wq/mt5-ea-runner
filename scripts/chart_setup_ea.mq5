@@ -53,19 +53,18 @@ void OnStart()
    while(SymbolInfoDouble(sym, SYMBOL_BID) <= 0 && w0 < 120) { Sleep(1000); w0++; }
    Log("symbol ready bid=" + DoubleToString(SymbolInfoDouble(sym, SYMBOL_BID), 2) + " after " + IntegerToString(w0) + "s");
 
-   // the terminal starts with the expert already attached to the first chart,
-   // so keep that chart and never close it
-   long ch = 0;
-   long cid = ChartFirst();
+   // the terminal starts with the expert attached to its first chart, so keep
+   // that chart, point it at the symbol and period, and close the rest
+   long ch = ChartFirst();
+   if(ch < 0) { Log("no chart available"); return; }
+   ChartSetSymbolPeriod(ch, sym, per);
+   Log("chart retargeted id=" + IntegerToString(ch));
+   long cid = ChartNext(ch);
    while(cid >= 0)
      {
-      if(ChartSymbol(cid) == sym && ChartPeriod(cid) == per) { ch = cid; break; }
-      cid = ChartNext(cid);
-     }
-   if(ch == 0)
-     {
-      ch = ChartOpen(sym, per);
-      Log("no matching chart found, opened id=" + IntegerToString(ch));
+      long nxt = ChartNext(cid);
+      ChartClose(cid);
+      cid = nxt;
      }
    if(ch == 0) { Log("no chart available"); return; }
    ChartSetInteger(ch, CHART_BRING_TO_TOP, true);

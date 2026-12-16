@@ -32,11 +32,34 @@ Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Scripts\c
 Get-Content "compile_chart_ea_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue | ForEach-Object { "CC $_" }
 if (-not (Test-Path "$d\MQL5\Scripts\chart_setup_ea.ex5")) { "CHARTSCRIPT-FAILED"; exit 4 }
 
+# the terminal shows the One Click Trading disclaimer on first start unless the
+# default template has the panel off
+$dtpl = @"
+<chart>
+id=130000000000000000
+symbol=$Symbol
+period=$perNum
+charttype=1
+one_click=0
+scroll=1
+scale=0
+<window>
+height=100
+objects=0
+</window>
+</chart>
+"@
+New-Item -ItemType Directory -Force "$d\MQL5\Profiles\Templates" | Out-Null
+[System.IO.File]::WriteAllText("$d\MQL5\Profiles\Templates\Default.tpl", $dtpl, (New-Object System.Text.UTF8Encoding($false)))
+
 "symbol=$Symbol`r`nperiod=$Period`r`npalette=$env:PALETTE`r`n" | Set-Content "$d\MQL5\Files\chart.cfg" -Encoding ASCII
 Remove-Item "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue
 
 "[StartUp]`r`nExpert=$Expert`r`nSymbol=$Symbol`r`nPeriod=$Period`r`nScript=chart_setup_ea`r`n[Charts]`r`nMaxBars=20000000`r`n" | Set-Content "$PWD\chart_ea.ini" -Encoding ASCII
 Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\chart_ea.ini`""
+Start-Sleep 12
+python scripts/dismiss_modal.py 2>&1 | ForEach-Object { "DISMISS $_" }
+Start-Sleep 3
 
 $t = 0
 while ($t -lt 420) {
@@ -50,6 +73,7 @@ Copy-Item "$d\MQL5\Files\chart_status.txt" . -Force -ErrorAction SilentlyContinu
 
 Start-Sleep 10
 for ($i = 1; $i -le 4; $i++) {
+  python scripts/dismiss_modal.py 2>&1 | ForEach-Object { "DISMISS $_" }
   if ($i -eq 1) { python scripts/chart_shot.py $Tag $i panels 2>&1 | ForEach-Object { "SHOT $_" } }
   else          { python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" } }
   if ($i -eq 2) {
