@@ -40,24 +40,6 @@ on:
       histspread:
         description: 'spread in points for the HistData custom symbol'
         default: '15'
-      stoploss:
-        description: 'EA input StopLoss (points)'
-        default: '250'
-      takeprofit:
-        description: 'EA input TakeProfit (points)'
-        default: '500'
-      trailing:
-        description: 'EA input TrailingStop (points)'
-        default: '50'
-      useatr:
-        description: '1 = ATR trailing stop instead of the fixed points trail'
-        default: '0'
-      atrperiod:
-        description: 'ATR period for the ATR trail'
-        default: '14'
-      atrmult:
-        description: 'ATR trail distance = atrmult x ATR'
-        default: '1.0'
       stopmode:
         description: 'EA input StopMode (0 points, 1 ATR, 2 Black Wolf trend line)'
         default: '0'
@@ -102,12 +84,6 @@ jobs:
       EXPERT: ${{ inputs.expert }}
       MAXWAIT: ${{ inputs.maxwait }}
       FIXSPREAD: ${{ inputs.fixspread }}
-      STOPLOSS: ${{ inputs.stoploss }}
-      TAKEPROFIT: ${{ inputs.takeprofit }}
-      TRAILING: ${{ inputs.trailing }}
-      USEATR: ${{ inputs.useatr }}
-      ATRPERIOD: ${{ inputs.atrperiod }}
-      ATRMULT: ${{ inputs.atrmult }}
       STOPMODE: ${{ inputs.stopmode }}
       RISKREWARD: ${{ inputs.riskreward }}
       FILTERMODE: ${{ inputs.filtermode }}
