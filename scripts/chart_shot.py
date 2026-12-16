@@ -65,6 +65,7 @@ if panels:
             print('toggle failed', label, e, flush=True)
         time.sleep(2)
     try:
+        pyautogui.moveTo(1010, 745)
         pyautogui.press('f11')
         print('full screen', flush=True)
     except Exception as e:

@@ -112,8 +112,8 @@ void OnStart()
          if(sig[i] != 0.0 && sig[i] != EMPTY_VALUE) { sigBar = Bars(sym, per) - 1 - i; break; }
    Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
    ChartSetInteger(ch, CHART_SCALE, 3);
-   if(sigBar > 80) ChartNavigate(ch, 0, sigBar - 60);
-   else            ChartNavigate(ch, CHART_END, 0);
+   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 8);
+   else           ChartNavigate(ch, CHART_END, 0);
    ChartRedraw(ch);
    Log("ready");
    for(int i = 0; i < 150; i++) { Sleep(5000); ChartRedraw(ch); }

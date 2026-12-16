@@ -48,7 +48,8 @@ Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyConti
 
 Start-Sleep 30
 for ($i = 1; $i -le 4; $i++) {
-  python scripts/chart_shot.py $Tag $i panels 2>&1 | ForEach-Object { "SHOT $_" }
+  if ($i -eq 1) { python scripts/chart_shot.py $Tag $i panels 2>&1 | ForEach-Object { "SHOT $_" } }
+  else          { python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" } }
   Start-Sleep 20
   Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
 }
