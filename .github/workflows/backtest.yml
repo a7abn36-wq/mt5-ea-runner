@@ -76,6 +76,9 @@ on:
       histcsv:
         description: '1 = build the symbol from HistData M1 csv files instead of the broker feed'
         default: '0'
+      refmode:
+        description: '1 = reference mode, replay the whole history every call (slow, for parity checks)'
+        default: '0'
       histtarget:
         description: 'name of the HistData custom symbol'
         default: 'XAUUSD_HD'
@@ -113,6 +116,7 @@ jobs:
       HISTCSV: ${{ inputs.histcsv }}
       HISTTARGET: ${{ inputs.histtarget }}
       HISTSPREAD: ${{ inputs.histspread }}
+      REFMODE: ${{ inputs.refmode }}
     steps:
       - uses: actions/checkout@v4
 

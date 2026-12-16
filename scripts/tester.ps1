@@ -209,6 +209,7 @@ ATRMult=$AtrM
 StopMode=$StopMode
 RiskReward=$RR
 FilterMode=$Filt
+InpRefMode=$env:REFMODE
 "@
 ($ini -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`r`n" | Set-Content "$PWD\tester_$Tag.ini" -Encoding ASCII
 "--- tester_$Tag.ini ---"
