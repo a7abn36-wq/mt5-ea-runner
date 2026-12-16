@@ -92,46 +92,22 @@ void OnStart()
    Log("iCustom handle=" + IntegerToString(ih) + " err=" + IntegerToString(GetLastError()));
    if(ih == INVALID_HANDLE) return;
 
-   w = 0;
-   while(BarsCalculated(ih) < 100 && w < 120) { Sleep(1000); w++; }
-   Log("indicator calculated bars=" + IntegerToString(BarsCalculated(ih)) + " after " + IntegerToString(w) + "s");
-
+   Sleep(8000);
    bool added = false;
-   for(int a = 1; a <= 8 && !added; a++)
+   for(int a = 1; a <= 5 && !added; a++)
      {
       ResetLastError();
       added = ChartIndicatorAdd(ch, 0, ih);
       Log("ChartIndicatorAdd attempt " + IntegerToString(a) + " = " + (added ? "true" : "false") +
-          " err=" + IntegerToString(GetLastError()) +
-          " window=" + IntegerToString(ChartWindowFind(ch, "Wolf SuperTrend Fusion")));
+          " err=" + IntegerToString(GetLastError()));
       if(!added) Sleep(3000);
      }
    Log("indicators on chart=" + IntegerToString(ChartIndicatorsTotal(ch, 0)));
 
-   // put the most recent signal in view: the chart opens on the last signal
-   // minus a lead-in so the retest and the arrow are both visible
-   int sigBar = -1;
-   string fn = "wstf_signals_" + sym + "_" + EnumToString(per) + ".txt";
-   string lastTime = "";
-   int hf = FileOpen(fn, FILE_READ | FILE_TXT | FILE_ANSI);
-   if(hf != INVALID_HANDLE)
-     {
-      while(!FileIsEnding(hf))
-        {
-         string ln = FileReadString(hf);
-         if(StringLen(ln) > 10 && StringGetCharacter(ln, 4) == '.') lastTime = StringSubstr(ln, 0, 16);
-        }
-      FileClose(hf);
-     }
-   if(StringLen(lastTime) > 0) sigBar = iBarShift(sym, per, StringToTime(lastTime), false);
-   Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
-   // wide view first: enough bars for the rhythm of the tunnel to read
-   ChartSetInteger(ch, CHART_SCALE, 0);
-   if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 6);
-   else           ChartNavigate(ch, CHART_END, 0);
+   ChartNavigate(ch, CHART_END, 0);
    ChartRedraw(ch);
    Log("ready wide");
-   for(int i = 0; i < 12; i++) { Sleep(5000); ChartRedraw(ch); }
+   for(int i = 0; i < 9; i++) { Sleep(5000); ChartRedraw(ch); }
 
    // zoomed view: the last two signals with their SL and TP levels
    ChartSetInteger(ch, CHART_SCALE, 5);
