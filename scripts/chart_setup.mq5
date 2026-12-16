@@ -83,10 +83,7 @@ void OnStart()
    ChartSetInteger(ch, CHART_SCALE, 2);
    ChartSetInteger(ch, CHART_SHOW_ONE_CLICK, false);
 
-   int ih = iCustom(sym, per, "WolfSuperTrendFusion",
-                    10, 2.0, 20, 3.5, 0.5, 15, 1.05, 3,
-                    14, 0.3, 1.0, 2.0,
-                    true, true, true, true, true, true, true, true);
+   int ih = iCustom(sym, per, "WolfSuperTrendFusion");
    Log("iCustom handle=" + IntegerToString(ih) + " err=" + IntegerToString(GetLastError()));
    if(ih == INVALID_HANDLE) return;
 
@@ -115,7 +112,7 @@ void OnStart()
          if(sig[i] != 0.0 && sig[i] != EMPTY_VALUE) { sigBar = Bars(sym, per) - 1 - i; break; }
    Log("last signal bar index=" + IntegerToString(sigBar) + " of " + IntegerToString(Bars(sym, per)));
    // wide view first: enough bars for the rhythm of the tunnel to read
-   ChartSetInteger(ch, CHART_SCALE, 1);
+   ChartSetInteger(ch, CHART_SCALE, 0);
    if(sigBar > 0) ChartNavigate(ch, 0, sigBar + 6);
    else           ChartNavigate(ch, CHART_END, 0);
    ChartRedraw(ch);
