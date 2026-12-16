@@ -1,0 +1,59 @@
+# Compiles the Wolf SuperTrend Fusion indicator from ind.mq5, puts it on a
+# XAUUSD chart and screenshots the chart. The source is deleted at the end.
+$ErrorActionPreference = 'Continue'
+$Tag    = $env:TAG
+$Symbol = $env:SYMBOL
+$Period = $env:PERIOD
+$mt = 'C:\Program Files\MetaTrader 5'
+
+Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 5
+$d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
+if (-not $d) { throw 'no MetaQuotes terminal data directory' }
+"data dir: $d"
+
+# ---------- compile the indicator ----------
+New-Item -ItemType Directory -Force "$d\MQL5\Indicators" | Out-Null
+New-Item -ItemType Directory -Force "$d\MQL5\Scripts"    | Out-Null
+New-Item -ItemType Directory -Force "$d\MQL5\Files"      | Out-Null
+Copy-Item "$PWD\ind.mq5" "$d\MQL5\Indicators\WolfSuperTrendFusion.mq5" -Force
+Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Indicators\WolfSuperTrendFusion.mq5`"","/log:`"$PWD\compile_ind_$Tag.log`"" -Wait
+$clog = Get-Content "compile_ind_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue
+$clog | ForEach-Object { "CI $_" }
+if (-not (Test-Path "$d\MQL5\Indicators\WolfSuperTrendFusion.ex5")) { "COMPILE-FAILED - no ex5 produced"; exit 3 }
+"COMPILE-OK WolfSuperTrendFusion.ex5 $((Get-Item "$d\MQL5\Indicators\WolfSuperTrendFusion.ex5").Length) bytes"
+
+# ---------- compile the chart script ----------
+Copy-Item "$PWD\scripts\chart_setup.mq5" "$d\MQL5\Scripts\" -Force
+Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Scripts\chart_setup.mq5`"","/log:`"$PWD\compile_chart_$Tag.log`"" -Wait
+Get-Content "compile_chart_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue | ForEach-Object { "CC $_" }
+if (-not (Test-Path "$d\MQL5\Scripts\chart_setup.ex5")) { "CHARTSCRIPT-FAILED"; exit 4 }
+
+"symbol=$Symbol`r`nperiod=$Period`r`n" | Set-Content "$d\MQL5\Files\chart.cfg" -Encoding ASCII
+Remove-Item "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue
+
+"[Charts]`r`nMaxBars=20000000`r`n[StartUp]`r`nScript=chart_setup`r`n" | Set-Content "$PWD\chart.ini" -Encoding ASCII
+Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\chart.ini`""
+
+$t = 0
+while ($t -lt 300 -and -not (Test-Path "$d\MQL5\Files\chart_status.txt")) { Start-Sleep 5; $t += 5 }
+"chart status wait ${t}s"
+Get-Content "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue | ForEach-Object { "STATUS $_" }
+Copy-Item "$d\MQL5\Files\chart_status.txt" . -Force -ErrorAction SilentlyContinue
+Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
+
+Start-Sleep 30
+for ($i = 1; $i -le 4; $i++) {
+  python scripts/chart_shot.py $Tag $i 2>&1 | ForEach-Object { "SHOT $_" }
+  Start-Sleep 20
+  Copy-Item "$d\MQL5\Files\wstf_signals_*.txt" . -Force -ErrorAction SilentlyContinue
+}
+
+Get-Content "wstf_signals_$($Symbol)_$($Period).txt" -ErrorAction SilentlyContinue | Select-Object -First 40 | ForEach-Object { "SIG $_" }
+
+Get-Process terminal64 -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+Start-Sleep 5
+Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+Remove-Item "$d\MQL5\Indicators\WolfSuperTrendFusion.mq5" -Force -ErrorAction SilentlyContinue
+Remove-Item "$d\MQL5\Scripts\chart_setup.mq5" -Force -ErrorAction SilentlyContinue
+"done"
