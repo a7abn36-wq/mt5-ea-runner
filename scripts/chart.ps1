@@ -76,7 +76,7 @@ scale_line_value=0.000000
       New-Item -ItemType Directory -Force "$d\MQL5\Profiles\Templates" | Out-Null
       [System.IO.File]::WriteAllText("$d\MQL5\Profiles\Templates\wolf.tpl", $tpl, (New-Object System.Text.UTF8Encoding($false)))
       "template written: $((Get-Item "$d\MQL5\Profiles\Templates\wolf.tpl").Length) bytes"
-"symbol=$Symbol`r`nperiod=$Period`r`n" | Set-Content "$d\MQL5\Files\chart.cfg" -Encoding ASCII
+"symbol=$Symbol`r`nperiod=$Period`r`npalette=$env:PALETTE`r`n" | Set-Content "$d\MQL5\Files\chart.cfg" -Encoding ASCII
 Remove-Item "$d\MQL5\Files\chart_status.txt" -ErrorAction SilentlyContinue
 
 "[Charts]`r`nMaxBars=20000000`r`n[StartUp]`r`nScript=chart_setup`r`n" | Set-Content "$PWD\chart.ini" -Encoding ASCII

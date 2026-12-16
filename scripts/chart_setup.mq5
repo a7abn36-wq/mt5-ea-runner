@@ -17,6 +17,7 @@ void OnStart()
   {
    string sym = "XAUUSD";
    ENUM_TIMEFRAMES per = PERIOD_M15;
+   int pal = 0;
    int hc = FileOpen(InpCfg, FILE_READ | FILE_TXT | FILE_ANSI);
    if(hc != INVALID_HANDLE)
      {
@@ -24,6 +25,7 @@ void OnStart()
         {
          string ln = FileReadString(hc);
          if(StringFind(ln, "symbol=") == 0) sym = StringSubstr(ln, 7);
+         if(StringFind(ln, "palette=") == 0) pal = (int)StringToInteger(StringSubstr(ln, 8));
          if(StringFind(ln, "period=") == 0)
            {
             string p = StringSubstr(ln, 7);
@@ -37,7 +39,14 @@ void OnStart()
       FileClose(hc);
      }
    FileDelete("chart_status.txt");
-   Log("start " + sym + " " + EnumToString(per));
+   int hpal = FileOpen("wstf_palette.txt", FILE_WRITE | FILE_TXT | FILE_ANSI);
+   if(hpal != INVALID_HANDLE) { FileWrite(hpal, IntegerToString(pal)); FileClose(hpal); }
+   Log("start " + sym + " " + EnumToString(per) + " palette=" + IntegerToString(pal));
+
+   color bg = C'15,14,23', cand = C'45,45,65';
+   if(pal == 1) { bg = C'14,17,22';  cand = C'40,50,62'; }
+   if(pal == 2) { bg = C'7,8,12';    cand = C'40,45,60'; }
+   if(pal == 3) { bg = C'18,16,14';  cand = C'56,48,40'; }
 
    // the symbol must be selected in Market Watch before a chart can open on it
    if(!SymbolSelect(sym, true)) Log("SymbolSelect failed " + IntegerToString(GetLastError()));
@@ -69,14 +78,14 @@ void OnStart()
    Log("bars " + IntegerToString(Bars(sym, per)) + " after " + IntegerToString(w) + "s");
 
    ChartSetInteger(ch, CHART_MODE, CHART_CANDLES);
-   ChartSetInteger(ch, CHART_COLOR_BACKGROUND, C'15,14,23');
+   ChartSetInteger(ch, CHART_COLOR_BACKGROUND, bg);
    ChartSetInteger(ch, CHART_COLOR_FOREGROUND, clrWhite);
    ChartSetInteger(ch, CHART_COLOR_GRID, C'35,35,55');
    ChartSetInteger(ch, CHART_SHOW_GRID, false);
-   ChartSetInteger(ch, CHART_COLOR_CHART_UP, C'45,45,65');
-   ChartSetInteger(ch, CHART_COLOR_CHART_DOWN, C'45,45,65');
-   ChartSetInteger(ch, CHART_COLOR_CANDLE_BULL, C'45,45,65');
-   ChartSetInteger(ch, CHART_COLOR_CANDLE_BEAR, C'45,45,65');
+   ChartSetInteger(ch, CHART_COLOR_CHART_UP, cand);
+   ChartSetInteger(ch, CHART_COLOR_CHART_DOWN, cand);
+   ChartSetInteger(ch, CHART_COLOR_CANDLE_BULL, cand);
+   ChartSetInteger(ch, CHART_COLOR_CANDLE_BEAR, cand);
    ChartSetInteger(ch, CHART_SHOW_OHLC, false);
    ChartSetInteger(ch, CHART_SHOW_PERIOD_SEP, false);
    ChartSetInteger(ch, CHART_SHOW_TRADE_LEVELS, false);

@@ -13,6 +13,9 @@ on:
       period:
         description: 'timeframe (M5, M15, M30, H1, H4)'
         default: 'M15'
+      palette:
+        description: 'colour palette (0 original, 1 institutional, 2 neon, 3 warm)'
+        default: '0'
 
 permissions:
   contents: read
@@ -25,6 +28,7 @@ jobs:
       TAG: ${{ inputs.tag }}
       SYMBOL: ${{ inputs.symbol }}
       PERIOD: ${{ inputs.period }}
+      PALETTE: ${{ inputs.palette }}
     steps:
       - uses: actions/checkout@v4
 
