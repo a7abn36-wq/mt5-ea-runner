@@ -20,10 +20,11 @@ $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object
 if (-not $d) { throw 'no MetaQuotes terminal data directory' }
 "data dir: $d"
 
-New-Item -ItemType Directory -Force "$d\MQL5\Experts" | Out-Null
-Copy-Item $env:EX5 "$d\MQL5\Experts\$Expert.ex5" -Force
-if (-not (Test-Path "$d\MQL5\Experts\$Expert.ex5")) { "EX5-MISSING"; exit 3 }
-"EX5-OK $Expert.ex5 $((Get-Item "$d\MQL5\Experts\$Expert.ex5").Length) bytes"
+New-Item -ItemType Directory -Force "$d\MQL5\Experts\Market" | Out-Null
+Copy-Item $env:EX5 "$d\MQL5\Experts\Market\Black Wolf Gold EA.ex5" -Force
+if (-not (Test-Path "$d\MQL5\Experts\Market\Black Wolf Gold EA.ex5")) { "EX5-MISSING"; exit 3 }
+$Expert = 'Market\Black Wolf Gold EA'
+"EX5-OK $Expert.ex5 $((Get-Item "$d\MQL5\Experts\Market\Black Wolf Gold EA.ex5").Length) bytes"
 
 $Report = "rpt_$Tag"
 $ini = @"
