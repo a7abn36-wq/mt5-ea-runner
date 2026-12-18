@@ -81,13 +81,6 @@ jobs:
           [IO.File]::WriteAllBytes("$PWD\gold_demo.ex5", [Convert]::FromBase64String($b64))
           "gold_demo.ex5 " + (Get-Item gold_demo.ex5).Length + " bytes"
 
-      - name: Log in to MQL5.community
-        shell: pwsh
-        env:
-          MQL5_USER: ${{ secrets.MQL5_USER }}
-          MQL5_PASS: ${{ secrets.MQL5_PASS }}
-        run: python scripts/mql5_login.py
-
       - name: Restore the HistData M1 cache
         if: ${{ inputs.histcsv == '1' }}
         uses: actions/cache@v4
@@ -109,6 +102,13 @@ jobs:
       - name: Create a demo account
         shell: pwsh
         run: python scripts/demo_wizard.py
+
+      - name: Log in to MQL5.community
+        shell: pwsh
+        env:
+          MQL5_USER: ${{ secrets.MQL5_USER }}
+          MQL5_PASS: ${{ secrets.MQL5_PASS }}
+        run: python scripts/mql5_login.py
 
       - name: Raise the desktop resolution
         if: ${{ inputs.resolution == '1' }}
