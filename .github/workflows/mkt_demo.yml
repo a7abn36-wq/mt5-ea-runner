@@ -1,0 +1,47 @@
+name: mkt-demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag'
+        default: 'mktdemo1'
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python packages
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check pyautogui pillow
+
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: ./scripts/install_mt5.ps1
+
+      - name: Create a demo account
+        shell: pwsh
+        run: python scripts/demo_wizard.py
+
+      - name: Log in to MQL5.community and install the product demo
+        shell: pwsh
+        env:
+          MQL5_USER: ${{ secrets.MQL5_USER }}
+          MQL5_PASS: ${{ secrets.MQL5_PASS }}
+        run: python scripts/market_demo.py
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkt-demo-${{ github.run_id }}
+          path: |
+            mkt_*.png
+            gold_demo.ex5
+          if-no-files-found: warn
