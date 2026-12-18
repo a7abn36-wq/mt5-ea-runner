@@ -115,6 +115,9 @@ focus_main()
 pyautogui.hotkey('ctrl', 'r')
 time.sleep(5)
 shot('tester_open')
+pyautogui.click(81, 152)
+time.sleep(3)
+shot('single_selected')
 
 
 def pick_combo(arrow_x, arrow_y, text, label):
