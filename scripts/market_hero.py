@@ -117,26 +117,24 @@ time.sleep(5)
 shot('tester_open')
 
 
-def set_field(x, y, value, label, dropdown_arrow=None):
-    """Click a tester combo, type the value and confirm it took."""
-    pyautogui.click(x, y)
+def pick_combo(arrow_x, arrow_y, text, label):
+    """Open a tester combo's list, jump to the entry by typing, and take it."""
+    pyautogui.click(arrow_x, arrow_y)
     time.sleep(1.5)
-    pyautogui.click(x, y)
+    shot('open_' + label)
+    pyautogui.write(text, interval=0.08)
     time.sleep(1.5)
-    pyautogui.hotkey('ctrl', 'a')
-    time.sleep(0.5)
-    pyautogui.write(value, interval=0.06)
-    time.sleep(1.5)
+    shot('typed_' + label)
     pyautogui.press('enter')
     time.sleep(2)
-    shot('field_' + label)
+    shot('picked_' + label)
 
 
-set_field(330, 96, 'Market\\Black Wolf Gold EA', 'expert')
-set_field(300, 136, os.environ.get('SYMBOL', 'XAUUSD'), 'symbol')
-set_field(525, 136, os.environ.get('PERIOD', 'M5'), 'period')
-set_field(365, 164, os.environ.get('FROMDATE', '2026.11.01'), 'from')
-set_field(500, 164, os.environ.get('TODATE', '2026.12.01'), 'to')
+pick_combo(743, 96, 'Black Wolf Gold EA', 'expert')
+pick_combo(459, 136, os.environ.get('SYMBOL', 'XAUUSD'), 'symbol')
+pick_combo(578, 136, os.environ.get('PERIOD', 'M5'), 'period')
+pick_combo(0, 0, '', 'skip_from')
+
 pyautogui.click(523, 327)
 time.sleep(1)
 shot('visual_ticked')
