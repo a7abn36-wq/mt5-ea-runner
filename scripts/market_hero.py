@@ -118,14 +118,38 @@ set_field(300, 136, os.environ.get('SYMBOL', 'XAUUSD'), 'symbol')
 set_field(525, 136, os.environ.get('PERIOD', 'M5'), 'period')
 set_field(365, 164, os.environ.get('FROMDATE', '2026.11.01'), 'from')
 set_field(500, 164, os.environ.get('TODATE', '2026.12.01'), 'to')
-pyautogui.click(523, 319)
+pyautogui.click(523, 327)
 time.sleep(1)
 shot('visual_ticked')
 
 print('start', flush=True)
-pyautogui.click(975, 350)
-time.sleep(8)
+pyautogui.click(975, 357)
+time.sleep(10)
 shot('started_test')
+
+for _ in range(20):
+    hwnd = None
+    CB2 = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def cb2(h, _h=None):
+        nonlocal hwnd
+        n = u.GetWindowTextLengthW(h)
+        if n:
+            b = ctypes.create_unicode_buffer(n + 1)
+            u.GetWindowTextW(h, b, n + 1)
+            if u.IsWindowVisible(h) and 'Visualization' in b.value:
+                hwnd = h
+        return True
+
+    u.EnumWindows(CB2(cb2), 0)
+    if hwnd:
+        u.ShowWindow(hwnd, 3)
+        u.SetForegroundWindow(hwnd)
+        print('visualisation window maximised', flush=True)
+        break
+    time.sleep(2)
+time.sleep(3)
+shot('visual_ready')
 for i in range(1, 70):
     time.sleep(1.5)
     pyautogui.screenshot('hero_%s_%03d.png' % (TAG, i))
