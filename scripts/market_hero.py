@@ -120,6 +120,22 @@ time.sleep(3)
 shot('single_selected')
 
 
+def type_field(x, y, text, label):
+    """Type straight into a tester field and confirm with Enter."""
+    pyautogui.click(x, y)
+    time.sleep(1.2)
+    pyautogui.click(x, y)
+    time.sleep(1.2)
+    pyautogui.hotkey('ctrl', 'a')
+    time.sleep(0.6)
+    pyautogui.write(text, interval=0.09)
+    time.sleep(1.2)
+    shot('typed_' + label)
+    pyautogui.press('enter')
+    time.sleep(2)
+    shot('field_' + label)
+
+
 def pick_combo(arrow_x, arrow_y, text, label):
     """Open a tester combo's list, jump to the entry by typing, and take it."""
     pyautogui.click(arrow_x, arrow_y)
@@ -133,9 +149,9 @@ def pick_combo(arrow_x, arrow_y, text, label):
     shot('picked_' + label)
 
 
-pick_combo(743, 96, 'Black Wolf Gold EA', 'expert')
-pick_combo(459, 136, os.environ.get('SYMBOL', 'XAUUSD'), 'symbol')
-pick_combo(578, 136, os.environ.get('PERIOD', 'M5'), 'period')
+type_field(330, 96, 'Market', 'expert')
+type_field(300, 136, os.environ.get('SYMBOL', 'XAUUSD'), 'symbol')
+type_field(525, 136, os.environ.get('PERIOD', 'M5'), 'period')
 pick_combo(0, 0, '', 'skip_from')
 
 pyautogui.click(523, 327)
