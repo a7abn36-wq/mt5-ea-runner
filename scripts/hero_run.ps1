@@ -11,7 +11,11 @@ $Model   = if ($env:MODEL) { $env:MODEL } else { '0' }
 $mt = 'C:\Program Files\MetaTrader 5'
 
 Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep 5
+$k = 0
+while ($k -lt 30 -and (Get-Process terminal64 -ErrorAction SilentlyContinue)) { Start-Sleep 2; $k += 2 }
+Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep 8
+"terminal processes before start: " + ((Get-Process terminal64 -ErrorAction SilentlyContinue | Measure-Object).Count)
 $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
 if (-not $d) { throw 'no MetaQuotes terminal data directory' }
 "data dir: $d"
@@ -45,6 +49,9 @@ ShutdownTerminal=0
 Get-Content "$PWD\hero_$Tag.ini"
 
 Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\hero_$Tag.ini`""
+
+Start-Sleep 30
+python scripts/focus_max.py 2>&1 | ForEach-Object { "STARTWIN $_" }
 
 $cap = Start-Job -ScriptBlock {
   param($wd, $tg)
