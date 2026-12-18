@@ -34,6 +34,25 @@ def ex5s():
             if 'market' in p.lower() and 'wolf' in p.lower()]
 
 
+
+def find_window(substr):
+    found = []
+
+    CB3 = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def cb3(h, _):
+        n = u.GetWindowTextLengthW(h)
+        if n:
+            b = ctypes.create_unicode_buffer(n + 1)
+            u.GetWindowTextW(h, b, n + 1)
+            if u.IsWindowVisible(h) and substr in b.value:
+                found.append(h)
+        return True
+
+    u.EnumWindows(CB3(cb3), 0)
+    return found[0] if found else None
+
+
 def focus_main():
     hwnd = None
     CB = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
@@ -127,21 +146,9 @@ pyautogui.click(975, 357)
 time.sleep(10)
 shot('started_test')
 
+hwnd = None
 for _ in range(20):
-    hwnd = None
-    CB2 = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-
-    def cb2(h, _h=None):
-        nonlocal hwnd
-        n = u.GetWindowTextLengthW(h)
-        if n:
-            b = ctypes.create_unicode_buffer(n + 1)
-            u.GetWindowTextW(h, b, n + 1)
-            if u.IsWindowVisible(h) and 'Visualization' in b.value:
-                hwnd = h
-        return True
-
-    u.EnumWindows(CB2(cb2), 0)
+    hwnd = find_window('Visualization')
     if hwnd:
         u.ShowWindow(hwnd, 3)
         u.SetForegroundWindow(hwnd)
