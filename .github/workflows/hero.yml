@@ -45,11 +45,20 @@ jobs:
       - name: Materialize the shipped demo build
         shell: pwsh
         env:
-          GOLD_B64: ${{ secrets.GOLD_EX5_B64 }}
+          PART_A: ${{ secrets.GOLD_EX5_A }}
+          PART_B: ${{ secrets.GOLD_EX5_B }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:GOLD_B64)) { throw 'GOLD_EX5_B64 secret is empty' }
-          [IO.File]::WriteAllBytes("$PWD\gold_demo.ex5", [Convert]::FromBase64String($env:GOLD_B64))
+          if ([string]::IsNullOrWhiteSpace($env:PART_A)) { throw 'GOLD_EX5_A secret is empty' }
+          $b64 = $env:PART_A + $env:PART_B
+          [IO.File]::WriteAllBytes("$PWD\gold_demo.ex5", [Convert]::FromBase64String($b64))
           "gold_demo.ex5 " + (Get-Item gold_demo.ex5).Length + " bytes"
+
+      - name: Log in to MQL5.community
+        shell: pwsh
+        env:
+          MQL5_USER: ${{ secrets.MQL5_USER }}
+          MQL5_PASS: ${{ secrets.MQL5_PASS }}
+        run: python scripts/mql5_login.py
 
       - name: Install MetaTrader 5
         shell: pwsh
