@@ -47,5 +47,16 @@ time.sleep(1)
 pyautogui.click(838, 371)
 time.sleep(25)
 print('LOGIN-WINDOWS', titles()[:6], flush=True)
-GetProc = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq terminal64.exe'], capture_output=True, text=True)
-print('terminal running:', 'terminal64' in GetProc.stdout, flush=True)
+# close the terminal gracefully: a hard kill leaves the next launch unable to
+# pick up its /config, which is exactly how the tester ended up on its defaults
+subprocess.run(['taskkill', '/IM', 'terminal64.exe'], capture_output=True, text=True)
+for _ in range(20):
+    time.sleep(3)
+    q = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq terminal64.exe'], capture_output=True, text=True)
+    if 'terminal64' not in q.stdout:
+        print('terminal closed cleanly', flush=True)
+        break
+else:
+    subprocess.run(['taskkill', '/F', '/IM', 'terminal64.exe'], capture_output=True, text=True)
+    time.sleep(5)
+    print('terminal force-closed', flush=True)
