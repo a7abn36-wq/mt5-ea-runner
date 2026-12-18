@@ -70,6 +70,9 @@ on:
       histtarget:
         description: 'name of the HistData custom symbol'
         default: 'XAUUSD_HD'
+      extrainputs:
+        description: 'extra tester inputs as Name=Value;Name=Value (optional)'
+        default: ''
 
 permissions:
   contents: write
@@ -97,6 +100,7 @@ jobs:
       SPREADSYMBOL: ${{ inputs.spreadsymbol }}
       HISTCSV: ${{ inputs.histcsv }}
       HISTTARGET: ${{ inputs.histtarget }}
+      EXTRAINPUTS: ${{ inputs.extrainputs }}
       HISTSPREAD: ${{ inputs.histspread }}
       REFMODE: ${{ inputs.refmode }}
       TAKEAPLUS: ${{ inputs.takeaplus }}

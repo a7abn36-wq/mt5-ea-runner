@@ -213,6 +213,11 @@ InpTakeAPlus=$env:TAKEAPLUS
 InpTakeB=$env:TAKEB
 InpRefMode=$env:REFMODE
 "@
+if ($env:EXTRAINPUTS) {
+  $pairs = $env:EXTRAINPUTS -split ';' | Where-Object { $_.Trim() -ne '' }
+  if ($pairs) { $ini = $ini.TrimEnd() + "`r`n" + (($pairs -join "`r`n")) }
+  "EXTRA tester inputs:"; $pairs
+}
 ($ini -split "`n" | ForEach-Object { $_.TrimEnd() }) -join "`r`n" | Set-Content "$PWD\tester_$Tag.ini" -Encoding ASCII
 "--- tester_$Tag.ini ---"
 Get-Content "$PWD\tester_$Tag.ini"
