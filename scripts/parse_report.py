@@ -154,11 +154,16 @@ for c in deal_rows:
     }
     deals.append(d)
 
+DEAL_FIELDS = ['time', 'deal', 'symbol', 'type', 'direction', 'volume', 'price',
+               'order', 'commission', 'swap', 'profit', 'balance', 'comment']
 with open(f'deals_{tag}.csv', 'w', newline='', encoding='utf-8') as f:
-    w = csv.DictWriter(f, fieldnames=list(deals[0].keys()) if deals else ['time'])
+    w = csv.DictWriter(f, fieldnames=DEAL_FIELDS)
     w.writeheader()
     for d in deals:
         w.writerow(d)
+print('deals written: %d' % len(deals))
+if not deals:
+    print('DEALS-EMPTY the report held no deals table rows')
 
 # --- basket reconstruction from deals --------------------------------------
 # 'in' deal: type is the position side opened.  'out' deal: type is the closing

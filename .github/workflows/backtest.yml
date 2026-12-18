@@ -148,6 +148,31 @@ jobs:
         run: |
           if (Test-Path "rpt_$env:TAG.htm") { python scripts/parse_report.py "rpt_$env:TAG.htm" "$env:TAG" } else { "no report to parse" }
 
+      - name: Pair every deal into a trade and write the run record
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "deals_$env:TAG.csv") {
+            python scripts/export_trades.py "deals_$env:TAG.csv" "$env:TAG" "report_$env:TAG.json"
+            if ($LASTEXITCODE -ne 0) { throw "TRADE-LOG-FAILED $env:TAG (exit $LASTEXITCODE) - the run's trades were not written" }
+          } elseif (Test-Path "rpt_$env:TAG.htm") {
+            throw "TRADE-LOG-FAILED $env:TAG - the tester wrote a report but no deals_$env:TAG.csv came out of it"
+          } else {
+            "no tester report, nothing to pair"
+          }
+
+      - name: Keep the run record in the repository
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "runs/index.jsonl")) { "no run index to keep"; exit 0 }
+          git config user.name "mt5-tester"
+          git config user.email "actions@users.noreply.github.com"
+          git add runs
+          git commit -m "run $env:TAG ($env:GITHUB_RUN_ID): trades logged"
+          git push
+
       - name: Upload the tester output
         if: always()
         uses: actions/upload-artifact@v4
@@ -161,6 +186,9 @@ jobs:
             live_*.png
             report_*.json
             deals_*.csv
+            trades_*.csv
+            run_*.json
+            runs/index.jsonl
             compile_*.log
             fixspread_*
             spreadstats.txt
