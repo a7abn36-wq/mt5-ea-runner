@@ -10,11 +10,11 @@ $Expert  = $env:EXPERT
 $Model   = if ($env:MODEL) { $env:MODEL } else { '0' }
 $mt = 'C:\Program Files\MetaTrader 5'
 
-Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process terminal64 -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
 $k = 0
 while ($k -lt 30 -and (Get-Process terminal64 -ErrorAction SilentlyContinue)) { Start-Sleep 2; $k += 2 }
 Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep 8
+Start-Sleep 10
 "terminal processes before start: " + ((Get-Process terminal64 -ErrorAction SilentlyContinue | Measure-Object).Count)
 $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
 if (-not $d) { throw 'no MetaQuotes terminal data directory' }
