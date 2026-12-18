@@ -1,0 +1,53 @@
+name: ui-hero
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag'
+        default: 'mh1'
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ inputs.tag }}
+      SYMBOL: XAUUSD
+      PERIOD: M5
+      FROMDATE: '2026.11.01'
+      TODATE: '2026.12.01'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python packages
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check pyautogui pillow
+
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: ./scripts/install_mt5.ps1
+
+      - name: Create a demo account
+        shell: pwsh
+        run: python scripts/demo_wizard.py
+
+      - name: Log in, install the demo and drive the tester
+        shell: pwsh
+        env:
+          MQL5_USER: ${{ secrets.MQL5_USER }}
+          MQL5_PASS: ${{ secrets.MQL5_PASS }}
+        run: python scripts/market_hero.py
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-hero-${{ inputs.tag }}-${{ github.run_id }}
+          path: |
+            mh_*.png
+            hero_*.png
+          if-no-files-found: warn
