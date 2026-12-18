@@ -1,0 +1,71 @@
+name: vis-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag'
+        default: 'visprobe1'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ inputs.tag }}
+      SYMBOL: XAUUSD
+      PERIOD: M5
+      FROMDATE: 2026.11.01
+      TODATE: 2026.12.01
+      DEPOSIT: '10000'
+      LOT: '0.01'
+      MODEL: '1'
+      EXPERT: VisTest
+      MAXWAIT: '900'
+      VISUAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python packages
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check pyautogui pillow
+
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: ./scripts/install_mt5.ps1
+
+      - name: Create a demo account
+        shell: pwsh
+        run: python scripts/demo_wizard.py
+
+      - name: Raise the desktop resolution
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/set_display.ps1
+
+      - name: Visual tester run of a built-in example expert
+        shell: pwsh
+        run: |
+          $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
+          "data dir: $d"
+          $env:EX5 = Join-Path $d 'MQL5\Experts\Examples\MACD\MACD Sample.ex5'
+          if (-not (Test-Path $env:EX5)) { throw "example expert not found: $env:EX5" }
+          ./scripts/tester_ex5.ps1
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vis-probe-${{ github.run_id }}
+          path: |
+            vis_*.png
+            live_*.png
+            tester_*.png
+            report_*.json
+            run_*.json
+            tester_*.ini
+            *.log
+          if-no-files-found: warn
