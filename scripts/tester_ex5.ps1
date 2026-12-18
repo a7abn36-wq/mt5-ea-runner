@@ -21,8 +21,12 @@ $RR      = if ($env:RISKREWARD) { $env:RISKREWARD } else { '2.0' }
 $Filt    = if ($env:FILTERMODE) { $env:FILTERMODE } else { '0' }
 $mt = 'C:\Program Files\MetaTrader 5'
 
-Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep 5
+Get-Process terminal64 -ErrorAction SilentlyContinue | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+$kw = 0
+while ($kw -lt 60 -and (Get-Process terminal64 -ErrorAction SilentlyContinue)) { Start-Sleep 2; $kw += 2 }
+Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep 10
+"waited ${kw}s for the previous terminal to exit; processes now: " + ((Get-Process terminal64 -ErrorAction SilentlyContinue | Measure-Object).Count)
 $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
 if (-not $d) { throw 'no MetaQuotes terminal data directory' }
 "data dir: $d"
