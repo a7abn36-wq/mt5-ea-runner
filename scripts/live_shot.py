@@ -3,8 +3,8 @@
 Usage: python scripts/live_shot.py <tag> <seq>
 Saves live_<tag>_<seq>.png in the working directory. Nothing is redrawn.
 
-In visual mode the tester window opens on its Journal tab, which covers the
-chart, so the Trade tab is selected first.
+In visual mode the tester opens with its Journal pane expanded over the chart,
+so the second shot restores the pane split before grabbing.
 """
 import os
 import sys
@@ -15,18 +15,18 @@ from PIL import ImageGrab
 tag = sys.argv[1]
 seq = sys.argv[2]
 
-if os.environ.get('VISUAL') == '1':
+if os.environ.get('VISUAL') == '1' and seq == '2':
     try:
         import ctypes
         import pyautogui
         pyautogui.FAILSAFE = False
-        ctypes.windll.user32.SetCursorPos(46, 344)
+        ctypes.windll.user32.SetCursorPos(240, 344)
         time.sleep(0.2)
-        pyautogui.click(46, 344)
-        time.sleep(0.8)
-        print('selected Trade tab', flush=True)
+        pyautogui.doubleClick(240, 344)
+        time.sleep(1.2)
+        print('toggled the journal pane', flush=True)
     except Exception as e:
-        print('tab click failed', e, flush=True)
+        print('pane toggle failed', e, flush=True)
 
 img = ImageGrab.grab()
 img.save('live_%s_%s.png' % (tag, seq))
