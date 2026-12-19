@@ -1,0 +1,74 @@
+name: gold-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag for the result files'
+        default: 'build1'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ inputs.tag }}
+      EXPERT: BWGoldDemo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Materialize the shipped source and its dashboard
+        shell: pwsh
+        env:
+          SRC_B64: ${{ secrets.GOLD_SRC_GZ }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SRC_B64)) { throw 'GOLD_SRC_GZ secret is empty' }
+          [IO.File]::WriteAllBytes("$PWD\src.tar.gz", [Convert]::FromBase64String($env:SRC_B64))
+          tar -xzf src.tar.gz
+          if (-not (Test-Path ea.mq5)) { throw 'ea.mq5 missing after extract' }
+          if (-not (Test-Path Dashboard.mqh)) { throw 'Dashboard.mqh missing after extract' }
+          if (-not (Test-Path badge.bmp)) { throw 'badge.bmp missing after extract' }
+          "ea.mq5 " + (Get-Item ea.mq5).Length + " bytes, Dashboard.mqh " + (Get-Item Dashboard.mqh).Length + " bytes"
+
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: ./scripts/install_mt5.ps1
+
+      - name: Compile the expert
+        shell: pwsh
+        run: |
+          $mt = 'C:\Program Files\MetaTrader 5'
+          $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
+          if (-not $d) {
+            Start-Process "$mt\terminal64.exe" -ArgumentList '/portable'
+            Start-Sleep 25
+            Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep 5
+            $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
+          }
+          "data dir: $d"
+          if (-not $d) { throw 'no terminal data directory' }
+          New-Item -ItemType Directory -Force "$d\MQL5\Experts" | Out-Null
+          New-Item -ItemType Directory -Force "$d\MQL5\Images\BlackWolf" | Out-Null
+          Copy-Item "$PWD\ea.mq5" "$d\MQL5\Experts\$env:EXPERT.mq5" -Force
+          Copy-Item "$PWD\Dashboard.mqh" "$d\MQL5\Experts\Dashboard.mqh" -Force
+          Copy-Item "$PWD\badge.bmp" "$d\MQL5\Images\BlackWolf\badge.bmp" -Force
+          Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Experts\$env:EXPERT.mq5`"","/log:`"$PWD\compile_build_$env:TAG.log`"" -Wait
+          Get-Content "compile_build_$env:TAG.log" -Encoding Unicode -ErrorAction SilentlyContinue | ForEach-Object { "CE $_" }
+          if (Test-Path "$d\MQL5\Experts\$env:EXPERT.ex5") {
+            Copy-Item "$d\MQL5\Experts\$env:EXPERT.ex5" "$PWD\$env:EXPERT.ex5" -Force
+            "EX5-OK " + (Get-Item "$PWD\$env:EXPERT.ex5").Length + " bytes"
+          } else { "EX5-MISSING" }
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldbuild-${{ inputs.tag }}-${{ github.run_id }}
+          path: |
+            *.ex5
+            compile_build_*.log
+          if-no-files-found: warn
