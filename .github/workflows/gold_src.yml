@@ -36,6 +36,9 @@ on:
       maxwait:
         description: 'max seconds to wait for the report'
         default: '2400'
+      tplmode:
+        description: 'x = no chart template, 1 = clean template keeping trades, 0 = clean template hiding trades'
+        default: 'x'
 
 permissions:
   contents: read
@@ -60,6 +63,7 @@ jobs:
       HISTSPREAD: ${{ inputs.histspread }}
       HISTTARGET: XAUUSD_HD
       VISUAL: ${{ inputs.visual }}
+      TPLTRADES: ${{ inputs.tplmode }}
       STOPMODE: '0'
       RISKREWARD: '2.0'
       FILTERMODE: '0'
