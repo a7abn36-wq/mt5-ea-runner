@@ -1,0 +1,128 @@
+name: gold-src
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'tag for the result files'
+        default: 'gold1'
+      fromdate:
+        description: 'from date YYYY.MM.DD'
+        default: '2026.01.01'
+      todate:
+        description: 'to date YYYY.MM.DD'
+        default: '2026.12.17'
+      period:
+        description: 'timeframe'
+        default: 'M5'
+      model:
+        description: '0=every tick, 1=M1 OHLC'
+        default: '0'
+      histcsv:
+        description: '1 = build the symbol from HistData M1 csv files'
+        default: '0'
+      histspread:
+        description: 'spread in points for the HistData symbol'
+        default: '15'
+      fixspread:
+        description: 'fixed spread in price units for a custom symbol (0 = as is)'
+        default: '0'
+      visual:
+        description: '1 = run the tester in visual mode'
+        default: '0'
+      resolution:
+        description: '1 = raise the desktop to the largest mode'
+        default: '0'
+      maxwait:
+        description: 'max seconds to wait for the report'
+        default: '2400'
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 350
+    env:
+      TAG: ${{ inputs.tag }}
+      SYMBOL: XAUUSD
+      PERIOD: ${{ inputs.period }}
+      FROMDATE: ${{ inputs.fromdate }}
+      TODATE: ${{ inputs.todate }}
+      DEPOSIT: '10000'
+      LOT: '0.01'
+      MODEL: ${{ inputs.model }}
+      EXPERT: BWGoldDemo
+      MAXWAIT: ${{ inputs.maxwait }}
+      FIXSPREAD: ${{ inputs.fixspread }}
+      HISTCSV: ${{ inputs.histcsv }}
+      HISTSPREAD: ${{ inputs.histspread }}
+      HISTTARGET: XAUUSD_HD
+      VISUAL: ${{ inputs.visual }}
+      STOPMODE: '0'
+      RISKREWARD: '2.0'
+      FILTERMODE: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python packages
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check pyautogui pillow matplotlib
+
+      - name: Materialize the shipped source and its dashboard
+        shell: pwsh
+        env:
+          SRC_B64: ${{ secrets.GOLD_SRC_GZ }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SRC_B64)) { throw 'GOLD_SRC_GZ secret is empty' }
+          [IO.File]::WriteAllBytes("$PWD\src.tar.gz", [Convert]::FromBase64String($env:SRC_B64))
+          tar -xzf src.tar.gz
+          if (-not (Test-Path ea.mq5)) { throw 'ea.mq5 missing after extract' }
+          if (-not (Test-Path Dashboard.mqh)) { throw 'Dashboard.mqh missing after extract' }
+          "ea.mq5 " + (Get-Item ea.mq5).Length + " bytes, Dashboard.mqh " + (Get-Item Dashboard.mqh).Length + " bytes"
+
+      - name: Raise the desktop resolution
+        if: ${{ inputs.resolution == '1' }}
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/set_display.ps1
+
+      - name: Strategy tester
+        shell: pwsh
+        run: |
+          $env:EX5 = Join-Path $PWD 'gold_demo.ex5'
+          ./scripts/tester_ex5.ps1
+
+      - name: Parse the tester report
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "rpt_$env:TAG.htm") { python scripts/parse_report.py "rpt_$env:TAG.htm" "$env:TAG" } else { "no report to parse" }
+
+      - name: Pair every deal into a trade
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path "deals_$env:TAG.csv") {
+            python scripts/export_trades.py "deals_$env:TAG.csv" "$env:TAG" "report_$env:TAG.json"
+          } else { "no deals to pair" }
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldsrc-${{ inputs.tag }}-${{ github.run_id }}
+          path: |
+            vis_*.png
+            live_*.png
+            tester_*.png
+            rpt_${{ inputs.tag }}*
+            report_*.json
+            deals_*.csv
+            trades_*.csv
+            run_*.json
+            tester_*.ini
+            compile_*.log
+            *.log
+          if-no-files-found: warn
