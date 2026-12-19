@@ -80,6 +80,7 @@ jobs:
           tar -xzf src.tar.gz
           if (-not (Test-Path ea.mq5)) { throw 'ea.mq5 missing after extract' }
           if (-not (Test-Path Dashboard.mqh)) { throw 'Dashboard.mqh missing after extract' }
+          if (-not (Test-Path badge.bmp)) { throw 'badge.bmp missing after extract' }
           "ea.mq5 " + (Get-Item ea.mq5).Length + " bytes, Dashboard.mqh " + (Get-Item Dashboard.mqh).Length + " bytes"
           exit 0
 
