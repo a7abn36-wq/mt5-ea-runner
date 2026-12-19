@@ -80,6 +80,11 @@ if (Test-Path "$PWD\Dashboard.mqh") {
   Copy-Item "$PWD\Dashboard.mqh" "$d\MQL5\Experts\Dashboard.mqh" -Force
   "Dashboard.mqh copied next to the expert"
 }
+if (Test-Path "$PWD\badge.bmp") {
+  New-Item -ItemType Directory -Force "$d\MQL5\Images\BlackWolf" | Out-Null
+  Copy-Item "$PWD\badge.bmp" "$d\MQL5\Images\BlackWolf\badge.bmp" -Force
+  "badge.bmp copied to MQL5\Images\BlackWolf"
+}
 Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Experts\$Expert.mq5`"","/log:`"$PWD\compile_$Tag.log`"" -Wait
 $clog = Get-Content "compile_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue
 $clog | Select-Object -Last 10 | ForEach-Object { "CL $_" }
