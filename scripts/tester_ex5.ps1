@@ -257,11 +257,31 @@ $watch = Start-Job -ScriptBlock {
     }
   }
 } -ArgumentList "$d\Tester", "$env:APPDATA\MetaQuotes\Tester"
+# ---------- 1c) save a real chart template with the tester arrows off ----------
+if ($env:TPLTRADES -eq '1' -or $env:TPLTRADES -eq '0') {
+  Copy-Item "$PWD\scripts\mktpl.mq5" "$d\MQL5\Scripts\" -Force
+  Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Scripts\mktpl.mq5`"","/log:`"$PWD\compile_mktpl.log`"" -Wait
+  Remove-Item "$d\MQL5\Files\mktpl.txt" -ErrorAction SilentlyContinue
+  "[Charts]`r`nMaxBars=20000000`r`n[StartUp]`r`nScript=mktpl`r`n" | Set-Content "$PWD\mktpl.ini" -Encoding ASCII
+  Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\mktpl.ini`""
+  $t2 = 0
+  while ($t2 -lt 150 -and -not (Test-Path "$d\MQL5\Files\mktpl.txt")) { Start-Sleep 5; $t2 += 5 }
+  "TPL save wait ${t2}s"
+  Get-Content "$d\MQL5\Files\mktpl.txt" -ErrorAction SilentlyContinue | ForEach-Object { "TPL| $_" }
+  Get-Process terminal64 -ErrorAction SilentlyContinue | Stop-Process -Force
+  Start-Sleep 8
+  $tp = "$d\MQL5\Profiles\Templates\$Expert.tpl"
+  if (Test-Path $tp) {
+    "TPL real template written $tp " + (Get-Item $tp).Length + " bytes"
+    (Select-String -Path $tp -Pattern 'trades=' -SimpleMatch | ForEach-Object { "TPL| " + $_.Line })
+  } else { "TPL real template MISSING, will fall back" }
+}
+
 # ---------- 1d) a clean chart template for the visual frame ----------
 # MT5 applies the template named after the expert to the visual tester chart and,
 # when that template exists, draws none of the expert's own indicators. That is
 # how the direction indicator is kept off the picture.
-if ($env:TPLTRADES -ne $null -and $env:TPLTRADES -ne '' -and $env:TPLTRADES -ne 'x') {
+if (($env:TPLTRADES -eq '1' -or $env:TPLTRADES -eq '0') -and -not (Test-Path "$d\MQL5\Profiles\Templates\$Expert.tpl")) {
   $tpldir = "$d\MQL5\Profiles\Templates"
   New-Item -ItemType Directory -Force $tpldir | Out-Null
   $src = Join-Path $tpldir 'default.tpl'
