@@ -83,6 +83,28 @@ jobs:
           "ea.mq5 " + (Get-Item ea.mq5).Length + " bytes, Dashboard.mqh " + (Get-Item Dashboard.mqh).Length + " bytes"
           exit 0
 
+      - name: Restore the HistData M1 cache
+        if: ${{ inputs.histcsv == '1' }}
+        uses: actions/cache@v4
+        with:
+          path: hd
+          key: histdata-xauusd-m1-2015-${{ inputs.todate }}-v1
+          restore-keys: |
+            histdata-xauusd-m1-2015-
+
+      - name: Fetch HistData M1 files
+        if: ${{ inputs.histcsv == '1' }}
+        shell: pwsh
+        run: ./scripts/fetch_histdata.ps1 -FromYear 2015
+
+      - name: Install MetaTrader 5
+        shell: pwsh
+        run: ./scripts/install_mt5.ps1
+
+      - name: Create a demo account
+        shell: pwsh
+        run: python scripts/demo_wizard.py
+
       - name: Raise the desktop resolution
         if: ${{ inputs.resolution == '1' }}
         shell: pwsh
