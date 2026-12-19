@@ -92,7 +92,7 @@ jobs:
       - name: Strategy tester
         shell: pwsh
         run: |
-          $env:EX5 = Join-Path $PWD 'gold_demo.ex5'
+          Remove-Item Env:EX5 -ErrorAction SilentlyContinue
           ./scripts/tester_ex5.ps1
 
       - name: Parse the tester report
