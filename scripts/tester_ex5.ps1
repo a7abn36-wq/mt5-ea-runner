@@ -257,6 +257,34 @@ $watch = Start-Job -ScriptBlock {
     }
   }
 } -ArgumentList "$d\Tester", "$env:APPDATA\MetaQuotes\Tester"
+# ---------- 1d) a clean chart template for the visual frame ----------
+# MT5 applies the template named after the expert to the visual tester chart and,
+# when that template exists, draws none of the expert's own indicators. That is
+# how the direction indicator is kept off the picture.
+if ($env:TPLTRADES -ne $null -and $env:TPLTRADES -ne '' -and $env:TPLTRADES -ne 'x') {
+  $tpldir = "$d\MQL5\Profiles\Templates"
+  New-Item -ItemType Directory -Force $tpldir | Out-Null
+  $src = Join-Path $tpldir 'default.tpl'
+  if (-not (Test-Path $src)) { $src = Join-Path $tpldir 'tester.tpl' }
+  if (Test-Path $src) {
+    $txt = Get-Content $src -Raw
+    "TPL source $src length $($txt.Length)"
+  } else {
+    "NO TPL SOURCE FOUND, writing a minimal one"
+    Get-ChildItem $tpldir -ErrorAction SilentlyContinue | ForEach-Object { "TPL present: " + $_.Name }
+    $txt = "<chart>`r`nid=132000000000000000`r`nsymbol=XAUUSD`r`nperiod_type=0`r`nperiod_size=5`r`ndigits=2`r`ntrades=true`r`nshow_grid=true`r`nshow_period_separators=true`r`nshow_volumes=true`r`nshow_ask_line=true`r`nshow_bid_line=true`r`nshow_ohlc=false`r`n<window>`r`nheight=100`r`nwidth=100`r`ntop=0`r`nleft=0`r`ntype=0`r`nfloating=false`r`n</window>`r`n</chart>`r`n"
+  }
+  $before = ([regex]::Matches($txt, '(?s)<indicator>')).Count
+  $txt = [regex]::Replace($txt, '(?s)<indicator>.*?</indicator>', '')
+  "TPL indicator blocks removed: $before"
+  if ($env:TPLTRADES -eq '0') { $txt = [regex]::Replace($txt, 'trades=\w+', 'trades=false') }
+  $out = Join-Path $tpldir "$Expert.tpl"
+  [System.IO.File]::WriteAllText($out, $txt, (New-Object System.Text.ASCIIEncoding))
+  "TPL written $out " + (Get-Item $out).Length + " bytes, TPLTRADES=$env:TPLTRADES"
+  (Get-Content $out -TotalCount 24) | ForEach-Object { "TPL| $_" }
+  (Select-String -Path $out -Pattern 'trades=' -SimpleMatch | ForEach-Object { "TPL| " + $_.Line })
+}
+
 Start-Process "$mt\terminal64.exe" -ArgumentList "/config:`"$PWD\tester_$Tag.ini`""
 if ($Visual -eq '1') {
   Start-Sleep 40
