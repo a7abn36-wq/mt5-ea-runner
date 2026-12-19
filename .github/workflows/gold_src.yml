@@ -148,5 +148,6 @@ jobs:
             run_*.json
             tester_*.ini
             compile_*.log
+            *.ex5
             *.log
           if-no-files-found: warn
