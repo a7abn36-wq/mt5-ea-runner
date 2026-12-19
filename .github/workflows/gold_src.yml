@@ -122,10 +122,10 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
-          if (Test-Path "$d\MQL5\Experts\$env:EXPERT.ex5") {
-            Copy-Item "$d\MQL5\Experts\$env:EXPERT.ex5" "$PWD\$env:EXPERT.ex5" -Force
-            "expert copied " + (Get-Item "$PWD\$env:EXPERT.ex5").Length + " bytes"
+          $f = Get-ChildItem "$env:APPDATA\MetaQuotes" -Recurse -Filter "$env:EXPERT.ex5" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($f) {
+            Copy-Item $f.FullName "$PWD\$env:EXPERT.ex5" -Force
+            "expert copied " + (Get-Item "$PWD\$env:EXPERT.ex5").Length + " bytes from " + $f.FullName
           } else { "no expert ex5 to copy" }
 
       - name: Parse the tester report
