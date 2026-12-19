@@ -3,11 +3,12 @@
 Usage: python scripts/live_shot.py <tag> <seq>
 Saves live_<tag>_<seq>.png in the working directory.
 
-The runner desktop is only 1024x768, so the window is resized past the screen
-and captured with PrintWindow, which renders the whole window rather than just
-the part that fits on the desktop.
+The window is captured whole with PrintWindow, so the frame is the tester
+window and nothing else: no taskbar, no desktop.
 
-In visual mode the tester opens with its Journal pane expanded over the chart.
+UI steps are positioned as fractions of the window rectangle, so the same
+script works on a 1024x768 desktop and on a raised one.
+
 Shot 2 restores the pane split, shot 3 closes the Market Watch and Data Window
 panes, shot 4 closes the terminal toolbox, shot 5 maximises the chart pane and
 shot 6 grows the window for the final frames.
@@ -23,7 +24,7 @@ from PIL import Image
 u = ctypes.windll.user32
 g = ctypes.windll.gdi32
 
-SW_RESTORE = 9
+SW_SHOWNORMAL = 1
 SWP_SHOWWINDOW = 0x0040
 PW_RENDERFULLCONTENT = 2
 
@@ -48,15 +49,24 @@ def find_window():
     return found[0] if found else None
 
 
-def click(x, y, double=False):
+def rect(hwnd):
+    r = wintypes.RECT()
+    u.GetWindowRect(hwnd, ctypes.byref(r))
+    return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+
+def click(hwnd, fx, fy, double=False):
     import pyautogui
     pyautogui.FAILSAFE = False
+    l, t, w, h = rect(hwnd)
+    x, y = l + int(fx * w), t + int(fy * h)
     u.SetCursorPos(x, y)
     time.sleep(0.2)
     if double:
         pyautogui.doubleClick(x, y)
     else:
         pyautogui.click(x, y)
+    print('click %d,%d (window %dx%d at %d,%d)' % (x, y, w, h, l, t), flush=True)
     time.sleep(0.9)
 
 
@@ -70,10 +80,7 @@ class BMIH(ctypes.Structure):
 
 
 def capture(hwnd, path):
-    r = wintypes.RECT()
-    u.GetWindowRect(hwnd, ctypes.byref(r))
-    w = r.right - r.left
-    h = r.bottom - r.top
+    l, t, w, h = rect(hwnd)
     hdc = u.GetWindowDC(hwnd)
     mdc = g.CreateCompatibleDC(hdc)
     bmp = g.CreateCompatibleBitmap(hdc, w, h)
@@ -95,6 +102,37 @@ def capture(hwnd, path):
     print('window %dx%d -> %s' % (w, h, path), flush=True)
 
 
+class WINDOWPLACEMENT(ctypes.Structure):
+    _fields_ = [("length", wintypes.UINT), ("flags", wintypes.UINT),
+                ("showCmd", wintypes.UINT),
+                ("ptMinPosition", wintypes.POINT), ("ptMaxPosition", wintypes.POINT),
+                ("rcNormalPosition", wintypes.RECT)]
+
+
+def grow(hwnd, want_w=1600, want_h=1000):
+    l, t, w, h = rect(hwnd)
+    if w >= 1500:
+        print('window already %dx%d, leaving it' % (w, h), flush=True)
+        return
+    try:
+        wp = WINDOWPLACEMENT()
+        wp.length = ctypes.sizeof(WINDOWPLACEMENT)
+        u.GetWindowPlacement(hwnd, ctypes.byref(wp))
+        wp.showCmd = SW_SHOWNORMAL
+        wp.rcNormalPosition = wintypes.RECT(0, 0, want_w, want_h)
+        ok = u.SetWindowPlacement(hwnd, ctypes.byref(wp))
+        print('SetWindowPlacement %s' % ok, flush=True)
+    except Exception as e:
+        print('placement failed', e, flush=True)
+    time.sleep(1)
+    l, t, w, h = rect(hwnd)
+    if w < want_w - 40:
+        u.MoveWindow(hwnd, 0, 0, want_w, want_h, True)
+        time.sleep(1)
+        print('MoveWindow done', flush=True)
+    print('window after grow: %dx%d' % rect(hwnd)[2:], flush=True)
+
+
 hwnd = None
 if os.environ.get('VISUAL') == '1':
     deadline = time.time() + 90
@@ -107,24 +145,20 @@ if os.environ.get('VISUAL') == '1':
 if hwnd and os.environ.get('VISUAL') == '1':
     try:
         if seq == '2':
-            click(240, 344, double=True)
+            click(hwnd, 0.23, 0.437, double=True)
             print('restored the pane split', flush=True)
         elif seq == '3':
-            click(255, 84)
-            click(1015, 84)
+            click(hwnd, 0.244, 0.107)
+            click(hwnd, 0.972, 0.107)
             print('closed the side panes', flush=True)
         elif seq == '4':
-            click(10, 370)
+            click(hwnd, 0.010, 0.470)
             print('closed the toolbox', flush=True)
         elif seq == '5':
-            click(310, 87, double=True)
+            click(hwnd, 0.297, 0.110, double=True)
             print('maximised the chart pane', flush=True)
         elif seq == '6':
-            u.ShowWindow(hwnd, SW_RESTORE)
-            time.sleep(1)
-            u.SetWindowPos(hwnd, 0, 0, 0, 1600, 1000, SWP_SHOWWINDOW)
-            time.sleep(2)
-            print('window grown', flush=True)
+            grow(hwnd)
     except Exception as e:
         print('ui step failed', e, flush=True)
 
