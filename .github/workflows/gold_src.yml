@@ -118,6 +118,16 @@ jobs:
           Remove-Item Env:EX5 -ErrorAction SilentlyContinue
           ./scripts/tester_ex5.ps1
 
+      - name: Keep the compiled expert
+        if: always()
+        shell: pwsh
+        run: |
+          $d = (Get-ChildItem "$env:APPDATA\MetaQuotes\Terminal" -Directory | Where-Object { $_.Name.Length -eq 32 } | Select-Object -First 1).FullName
+          if (Test-Path "$d\MQL5\Experts\$env:EXPERT.ex5") {
+            Copy-Item "$d\MQL5\Experts\$env:EXPERT.ex5" "$PWD\$env:EXPERT.ex5" -Force
+            "expert copied " + (Get-Item "$PWD\$env:EXPERT.ex5").Length + " bytes"
+          } else { "no expert ex5 to copy" }
+
       - name: Parse the tester report
         if: always()
         shell: pwsh
