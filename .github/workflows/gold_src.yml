@@ -154,6 +154,7 @@ jobs:
           path: |
             vis_*.png
             live_*.png
+            shots_*.log
             tester_*.png
             rpt_${{ inputs.tag }}*
             report_*.json
