@@ -76,6 +76,10 @@ if ($env:EX5) {
   "EX5-OK $Expert.ex5 $((Get-Item "$d\MQL5\Experts\$Expert.ex5").Length) bytes from $env:EX5"
 } else {
 Copy-Item "$PWD\ea.mq5" "$d\MQL5\Experts\$Expert.mq5" -Force
+if (Test-Path "$PWD\Dashboard.mqh") {
+  Copy-Item "$PWD\Dashboard.mqh" "$d\MQL5\Experts\Dashboard.mqh" -Force
+  "Dashboard.mqh copied next to the expert"
+}
 Start-Process "$mt\MetaEditor64.exe" -ArgumentList "/compile:`"$d\MQL5\Experts\$Expert.mq5`"","/log:`"$PWD\compile_$Tag.log`"" -Wait
 $clog = Get-Content "compile_$Tag.log" -Encoding Unicode -ErrorAction SilentlyContinue
 $clog | Select-Object -Last 10 | ForEach-Object { "CL $_" }
